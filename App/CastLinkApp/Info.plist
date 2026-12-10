@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>CastLink</string>
+	<string>$(CASTLINK_DISPLAY_NAME)</string>
 	<key>CastLinkGitCommit</key>
 	<string>$(CASTLINK_GIT_COMMIT)</string>
 	<key>CastLinkBuildTime</key>

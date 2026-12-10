@@ -1,0 +1,37 @@
+name: IPA
+
+# 手动起：仓库页 Actions › IPA › Run workflow，跑完在这一次运行的页面底部下载 CastLink-ipa。
+# 这里只打**不签名**的包：不需要任何密钥、不碰任何账号，谁 fork 一份都能跑出同一个形状的 .ipa，
+# 装的时候自己重签名（Sideloadly / AltStore / TrollStore）。
+# 要签名导出（只能装描述文件里列着的那几台），在 mac 上用 Tools/xcode/package-ipa.sh signed。
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_prefix:
+        description: 包名前缀（最终是「前缀.CastLink」）
+        required: false
+        default: com.castlink.media
+      display_name:
+        description: 主屏幕上显示的名字
+        required: false
+        default: CastLink 媒体键
+
+jobs:
+  ipa:
+    name: package (unsigned ipa)
+    # macOS 26 的 runner 自带 Xcode 26（Swift 6.3 一档），和仓库里 build-ios 的验证版本对齐。
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: xcodebuild -version
+      - name: Package
+        run: |
+          Tools/xcode/package-ipa.sh unsigned \
+              --bundle-prefix "${{ inputs.bundle_prefix }}" \
+              --display-name "${{ inputs.display_name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CastLink-ipa
+          path: build/ipa/*.ipa
+          if-no-files-found: error

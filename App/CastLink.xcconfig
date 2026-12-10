@@ -1,7 +1,14 @@
 // 工程级设置。签名相关的值不进仓库：把 Signing.local.xcconfig.template 复制成同目录的 Signing.local.xcconfig
 // （已被 .gitignore 忽略）再填自己的。App 的标识从 CASTLINK_BUNDLE_PREFIX 推出来。
-CASTLINK_BUNDLE_PREFIX = org.castlink.example
+//
+// 原值是 org.castlink.example（作者的占位值）。改掉是为了**和作者那份装在一起互不干扰**：同一个包名装第二份
+// 时，系统当成「升级」或者因为签名不同直接拒绝。换成自己独有的前缀，两份就能并排装在同一台手机上。
+CASTLINK_BUNDLE_PREFIX = com.castlink.media
 DEVELOPMENT_TEAM =
+
+// 主屏幕上那个名字。和包名一起改：并排装着两个一样的图标时，靠这个名字分得出点的是哪一个。
+// 想改回原样，把它写成 CastLink。
+CASTLINK_DISPLAY_NAME = CastLink 媒体键
 
 // 这一次构建的提交号和编译时间：构建脚本在 xcodebuild 命令行上给（Tools/xcode/build-stamp.sh），进 Info.plist，
 // 设置页「版本」和诊断记录开头显示的就是它们。直接在 Xcode 里点运行时没人给，留空，App 退回显示版本号。

@@ -94,6 +94,9 @@ swift run castlink-preview serve --demo    # 浏览器接收端预览（需安�
 
 **嵌入证书的安装包内含私钥，请勿分发。** 详细步骤见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) 第 9 节。
 
+打一个能装的 `.ipa`（可以换包名、换桌面上的名字，和作者那份并排装）：`Tools/xcode/package-ipa.sh`，
+没有 Mac 就在 GitHub Actions 上跑 `.github/workflows/ipa.yml`，见 [docs/PACKAGING.md](docs/PACKAGING.md)。
+
 ## 许可证
 
 本项目采用 GNU Affero General Public License v3.0，详见 `LICENSE`。少数源文件改写自其他开源项目（CarWithin 及其上游 PlayPort、
