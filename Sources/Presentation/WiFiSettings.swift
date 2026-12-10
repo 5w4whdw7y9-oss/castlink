@@ -177,7 +177,7 @@ extension CastPresentation {
         // 接收端共用的那一把键上，这台车用不上（它下次还是经蓝牙向车机要），等于白填。认得出它背后是哪一台的，
         // 界面拿来问的是那一台（`settingsCar(about:in:)`），照常给。
         guard !(peer.origin == .bluetooth && peer.identity == nil) else { return nil }
-        return wifiRow(of: peer, savedWiFi: savedWiFi)
+        return wifiRow(of: peer, in: snapshot, savedWiFi: savedWiFi)
     }
 
     /// 浏览器那一项详情里的独立「投屏 Wi‑Fi」分组；非浏览器接收端或内容源不是车载界面时为 nil。
@@ -229,14 +229,21 @@ extension CastPresentation {
         return loadedPassword
     }
 
-    private func wifiRow(of peer: DiscoveredPeer, savedWiFi: [String: CarWiFiSummary])
-        -> WiFiRow
-    {
+    private func wifiRow(
+        of peer: DiscoveredPeer, in snapshot: CastSnapshot, savedWiFi: [String: CarWiFiSummary]
+    ) -> WiFiRow {
         let key = Self.wifiKey(for: peer)
         let forBrowser = ReceiverStyle.of(peer.sinkID).group == .web
+        // 没存着的两种说法：没用过的车机「未设置」；用过的（投成过）说没存、手机自己会连——它是手机自己连着
+        // 那张网时投成的，App 没拿到过名称和密码。
+        let used =
+            Self.keepsSettings(of: peer)
+            && ((snapshot.lastReceiver?.matches(peer) ?? false)
+                || snapshot.cars.contains { $0.remembered && $0.settingsKey == key })
+        let missing = used && !forBrowser ? copy.wifiNotSavedPhoneJoins : copy.wifiNotSet
         return WiFiRow(
             title: forBrowser ? copy.browserWiFi : copy.wifi,
-            value: savedWiFi[key]?.networkName ?? copy.wifiNotSet,
+            value: savedWiFi[key]?.networkName ?? missing,
             receiver: displayName(of: peer), receiverKey: key, isEditable: Self.keepsSettings(of: peer))
     }
 

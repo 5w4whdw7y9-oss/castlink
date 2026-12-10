@@ -967,6 +967,11 @@ public struct CastCopy: Sendable, Equatable {
     public var wifiSaveAndCast: String { pick("保存并投屏", "Save and Cast") }
     /// 详情页「车机热点」或「投屏 Wi‑Fi」行没存时右边写的；细的说明在点开的表单里（`wifiFooter`）。
     public var wifiNotSet: String { pick("未设置", "Not Set") }
+    /// 用过的车机名下没存着热点：它是手机自己连上那张网之后投成的（系统记着那个网），App 没拿到过名称和密码。
+    /// 写「未设置」像是坏了；照实说没存、手机自己会连。点开照样是那张表单，可以自己填。
+    public var wifiNotSavedPhoneJoins: String {
+        pick("未保存（手机自行连接）", "Not Saved (iPhone Joins on Its Own)")
+    }
     /// 首页、详情里就地弹出 Wi‑Fi 表单的按钮。
     public var setWiFi: String { pick("设置车机热点", "Set Up Car Hotspot") }
     /// 存过 Wi‑Fi 时同一个按钮的说法：Wi‑Fi 对不上而失败，要改的是存着的那一份。

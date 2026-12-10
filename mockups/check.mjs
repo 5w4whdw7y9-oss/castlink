@@ -3786,6 +3786,8 @@ try {
     ['Failed', '同上'],
     ['关闭', 'CastCopy.dismiss：现在没有界面在用'], ['Close', '同上'],
     ['无', '车机浏览器详情里单独的「投屏 Wi‑Fi」那一组，存着的网络没有密码时密码那一行写的；原型没画那一组（那一行还并在「车载界面」里，只写名称）'], ['None', '同上'],
+    ['未保存（手机自行连接）', '用过的车机名下没存着热点时，详情里「车机热点」那一行右边写的；原型那一行没存时只画了「未设置」一种'],
+    ['Not Saved (iPhone Joins on Its Own)', '同上'],
   ]);
   const swiftSentences = new Set();
   for (const m of swiftCopy.matchAll(/pick\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/g)) for (const s of [m[1], m[2]]) {

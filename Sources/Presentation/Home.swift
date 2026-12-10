@@ -594,7 +594,11 @@ extension CastPresentation {
     /// （`CarDataRegistry.peer(_:belongsTo:lastReceiver:)`：就是它，或者是蓝牙那一组暂定的那一台——带着热点去连、
     /// 认出车机之前没成的都是暂定的那一台，它没有身份、名下什么都不记），是上次用的那一台：没连成之后要有地方
     /// 看、改它名下存着的热点，改完首页那一组的「重试」用新的。算不到它名下的为 nil（那一页照旧说那一次自己的）。
+    ///
+    /// **控制器认得出是哪一台车机、而界面手里这一行认不出的**，照控制器认出的那一台（`carBehind(_:in:)`）：
+    /// 车机热点、屏幕 DPI 读写的是它名下的那一份，不是「扫描到的车机」那把什么都不存的键。
     public func settingsCar(about receiver: ReceiverRow?, in snapshot: CastSnapshot) -> ReceiverRow? {
+        if let known = carBehind(receiver, in: snapshot) { return known }
         if let receiver { return receiver }
         guard snapshot.session == nil, let failed = snapshot.failedPeer, let last = snapshot.lastReceiver,
             CarDataRegistry.peer(
@@ -604,6 +608,50 @@ extension CastPresentation {
         let peer = DiscoveredPeer(
             id: last.identity, name: last.name, sinkID: SinkID(last.sinkID), identity: last.identity)
         return ReceiverRow(peer: peer, isLastUsed: true)
+    }
+
+    /// 详情那一页说的这一台，控制器认出了是哪一台车机、界面手里的这一行却不带着它的身份时，交回照控制器认出
+    /// 的那一台拼的一行；这一行自己就带着（或者控制器也认不出）为 nil。
+    ///
+    /// 连上车机的网之后对它多半在的地址试连找到的那一台，清单里那一行没有身份、来历是「试连 / 扫描」——照那
+    /// 一行算，它名下什么都不存，那一页上车机热点是灰的「未设置」、没有「自动连接」，而热点其实存在那台车机
+    /// 名下。控制器在握手里拿到了它的编号，知道它是谁：
+    ///
+    /// - 这一行就是正在投的那一台的端点：照投着的那一台（带着握手里报的身份）。
+    /// - 没在投它了、清单里一台记着的车机挂着这一行（`CarEntry.receiver`：刚收场的那一次是在这个端点上、替它
+    ///   投的）：照那一台。
+    /// - 没有哪一行（这一次投屏还在暂定的那一台上：带着热点去连、还没在网络上找到车机），这一次是替清单里一台
+    ///   记着的车机起的（那一项正挂着这一次投屏）：照那一台。
+    ///
+    /// 扫描整个网段找到、握手里也没报编号的那一种，控制器同样认不出：为 nil，照旧什么都不拿给它。
+    func carBehind(_ receiver: ReceiverRow?, in snapshot: CastSnapshot) -> ReceiverRow? {
+        let remembered = snapshot.cars.filter { $0.remembered && !$0.isBeingDeleted }
+        guard let receiver else {
+            guard let session = snapshot.session else { return nil }
+            let car = remembered.first { car in
+                switch car.activity {
+                case .joiningHotspot, .locating, .session: return true
+                case .none, .bluetooth, .retrying, .awaited, .ended: return false
+                }
+            }
+            guard let car, let key = car.settingsKey, key != Self.wifiKey(for: session.peer) else {
+                return nil
+            }
+            return receiverRow(for: car)
+        }
+        let shown = Self.wifiKey(for: receiver.peer)
+        if let session = snapshot.session, session.peer.id == receiver.peer.id,
+            session.peer.sinkID == receiver.peer.sinkID, session.peer.identity != nil,
+            Self.keepsSettings(of: session.peer), Self.wifiKey(for: session.peer) != shown
+        {
+            return ReceiverRow(
+                peer: session.peer, isLastUsed: snapshot.lastReceiver?.matches(session.peer) ?? false)
+        }
+        let car = remembered.first {
+            $0.sinkID == receiver.peer.sinkID && $0.receiver?.peer.id == receiver.peer.id
+        }
+        guard let car, let key = car.settingsKey, key != shown else { return nil }
+        return receiverRow(for: car)
     }
 
     /// 正在投车载界面、还在「等手机准备好」这一步（`.starting`，还没出第一帧）。

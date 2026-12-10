@@ -419,7 +419,7 @@ final class BluetoothCarHomeTests: XCTestCase {
     /// - 上次用的那一台经蓝牙没要到：点进车机那一页；
     /// - 带着热点去连没连成（没成的是蓝牙那一组暂定的那一台，它名下什么都不记）：点进去是那一次的详情，那一页
     ///   「车载界面」那一组说的是它背后的那一台——上次用的那一台；「未找到车机」的那一次也一样。
-    /// 每一处那一行都是那台车机自己的键、点得进去，存着的显示存着的名称，没存的是「未设置」。
+    /// 每一处那一行都是那台车机自己的键、点得进去，存着的显示存着的名称；用过的车机没存着的写「未保存（手机自行连接）」。
     func testAfterAFailureThereIsAlwaysAWayToTheCarsHotspot() async throws {
         let onRecord = CarWiFiSummary(networkName: "Car-AP-AB12", hasPassword: true)
         func hotspotRow(of row: ReceiverRow, in snapshot: CastSnapshot, saved: [String: CarWiFiSummary])
@@ -451,7 +451,8 @@ final class BluetoothCarHomeTests: XCTestCase {
         let lastCar = try XCTUnwrap(chinese.carDetails(forKey: Self.lastCarKey, in: away)).row
         let unset = try hotspotRow(of: lastCar, in: away, saved: [:])
         XCTAssertEqual(unset.receiverKey, Self.lastCarKey)
-        XCTAssertEqual(unset.value, chinese.copy.wifiNotSet, "没存的是「未设置」")
+        XCTAssertEqual(
+            unset.value, chinese.copy.wifiNotSavedPhoneJoins, "用过的车机没存着的：照实说没存、手机自己会连")
         XCTAssertTrue(unset.isEditable)
 
         // 带着热点去连没连成、说了「未找到车机」：没成的是暂定的那一台，那一页「车载界面」那一组说的是上次用的那一台。
