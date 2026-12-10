@@ -19,6 +19,11 @@ on:
         description: 跑在哪一种 mac 上（arm64 机位紧张时可以换 Intel 的）
         required: false
         default: macos-26
+      with_identity:
+        description: 把仓库 secret MFI_IDENTITY_B64 里的配件身份打进包里（只有自己的手机能用）
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   ipa:
@@ -29,13 +34,28 @@ jobs:
     runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@v4
+      - name: 配件身份
+        if: ${{ inputs.with_identity }}
+        env:
+          MFI: ${{ secrets.MFI_IDENTITY_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MFI:-}" ]; then echo "error: 没有 secret MFI_IDENTITY_B64" >&2; exit 1; fi
+          mkdir -p "$HOME/.mfi-cert"
+          echo "$MFI" | base64 -d > "$RUNNER_TEMP/mfi.tgz"
+          tar xzf "$RUNNER_TEMP/mfi.tgz" -C "$HOME/.mfi-cert"
+          rm -f "$RUNNER_TEMP/mfi.tgz"
+          chmod 600 "$HOME/.mfi-cert/private.x963"
+          ls -l "$HOME/.mfi-cert"
       - name: Xcode
         run: xcodebuild -version
       - name: Package
         run: |
+          extra=""
+          if [ "${{ inputs.with_identity }}" = "true" ]; then extra="--with-identity"; fi
           Tools/xcode/package-ipa.sh unsigned \
               --bundle-prefix "${{ inputs.bundle_prefix }}" \
-              --display-name "${{ inputs.display_name }}"
+              --display-name "${{ inputs.display_name }}" $extra
       - uses: actions/upload-artifact@v4
         with:
           name: CastLink-ipa
