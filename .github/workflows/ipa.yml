@@ -15,12 +15,18 @@ on:
         description: 主屏幕上显示的名字
         required: false
         default: CastLink 媒体键
+      runner:
+        description: 跑在哪一种 mac 上（arm64 机位紧张时可以换 Intel 的）
+        required: false
+        default: macos-26
 
 jobs:
   ipa:
     name: package (unsigned ipa)
     # macOS 26 的 runner 自带 Xcode 26（Swift 6.3 一档），和仓库里 build-ios 的验证版本对齐。
-    runs-on: macos-26
+    # 2026 年 11 月起苹果芯片的机位一直紧张：排到 15 分钟还没分到机器就被取消（注解是
+    # "The job was not acquired by Runner of type hosted"），这时换 macos-26-intel 重试。
+    runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
