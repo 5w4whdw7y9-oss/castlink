@@ -313,6 +313,25 @@ extension CastPresentation {
             }
             if let id = rowID(car), let row = rows.first(where: { $0.id == id }) {
                 used.insert(id)
+                // 没记过的那一项、说的是经蓝牙要到热点去连而没成的那一次（占着暂定的那一行：没有地址，照那一行
+                // 自己的画法只有灰着的「开始投屏」）：给「重试」，走按车机开投的入口、带这一项的标识——控制器认得
+                // 出它说的是哪一次，再经蓝牙向车机要一遍，蓝牙里此刻没听到车机也去（`CastController.cast(toCar:)`）。
+                // 「添加车机」留下的那一行不在这里：它再来一遍从表单进。
+                if !car.remembered, car.receiver == nil, case .ended(let ending) = car.activity,
+                    case .cast = ending.cause, ending.route == .hotspotFromBluetooth
+                {
+                    let retry = BluetoothCarCard(
+                        title: row.title, subtitle: row.subtitle, state: .failed, action: .retryJoin,
+                        footer: nil, detailRowID: row.id, canAct: !busy)
+                    groups.append(
+                        (
+                            CarTableGroup(
+                                id: car.id, body: .card(retry), found: false,
+                                links: Self.carLinks(found: car.found, inUse: nil), inUse: nil, carID: car.id),
+                            false
+                        ))
+                    continue
+                }
                 let direct =
                     car.activity == .session(.presentNetwork) && row.subtitle == copy.statusConnecting
                 // 这一行说的是蓝牙里暂定的那一台时（经蓝牙要到热点、去连的那一段，还没在网络上认出车机），名字照

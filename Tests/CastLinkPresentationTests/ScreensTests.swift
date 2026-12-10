@@ -915,6 +915,12 @@ final class ScreensTests: XCTestCase {
 
         snapshot.lastEnding = SessionEnding(
             peer: car.peer, source: SourceID("carplay.same-device"), cause: .receiverAskedToStop)
+        // 那十分钟已经放开了（回到过前台、满了十分钟）：这两句收起来，照平常说。
+        snapshot.autoConnectPausedByHand = false
+        XCTAssertEqual(row(saved)?.subtitle, "未在投屏", "放开了：不再说「车机已停止投屏」")
+        XCTAssertEqual(detail().status, "未在投屏")
+        XCTAssertNil(detail().explanation, "放开了：不再说「十分钟内不会自动连接」")
+        snapshot.autoConnectPausedByHand = true
         XCTAssertEqual(row(saved)?.subtitle, "车机已停止投屏")
         XCTAssertEqual(row(saved)?.state, .idle, "不是失败：不画成红的")
         XCTAssertEqual(row(saved)?.action, .start)
@@ -1043,7 +1049,7 @@ final class ScreensTests: XCTestCase {
     // MARK: 点哪一台，详情说哪一台
 
     /// 详情说的是在首页点的那一台：不是正在投的、刚失败的那一台时，不去说别的车机的那一次；没在投就给「开始投屏」，
-    /// 投着别的那台时不给（先停那一台）。点的就是正在投的那一台时照旧。
+    /// 投着别的那台时那个按钮摆着、灰着（先停那一台；和首页那一行一样）。点的就是正在投的那一台时照旧。
     func testTheDetailsAreAboutTheCarThatWasTapped() async throws {
         let world = try await DemoWorld.freeze(at: .casting)
         var snapshot = await world.controller.snapshot
@@ -1058,11 +1064,34 @@ final class ScreensTests: XCTestCase {
         XCTAssertEqual(aboutBravo.title, "Bravo")
         XCTAssertEqual(aboutBravo.state, .idle)
         XCTAssertEqual(aboutBravo.status, "未在投屏")
-        XCTAssertNil(aboutBravo.action, "投着别的那一台：先停那一台")
-        XCTAssertEqual(chinese.castDetail(snapshot, history: nil, receiver: castingRow).action, .stop)
+        XCTAssertEqual(aboutBravo.action, .start, "投着别的那一台：按钮摆着")
+        XCTAssertFalse(aboutBravo.canAct, "……灰着：先停那一台")
+        let aboutTheCastingOne = chinese.castDetail(snapshot, history: nil, receiver: castingRow)
+        XCTAssertEqual(aboutTheCastingOne.action, .stop)
+        XCTAssertTrue(aboutTheCastingOne.canAct)
 
         snapshot.session = nil
-        XCTAssertEqual(chinese.castDetail(snapshot, history: nil, receiver: bravoRow).action, .start)
+        let idle = chinese.castDetail(snapshot, history: nil, receiver: bravoRow)
+        XCTAssertEqual(idle.action, .start)
+        XCTAssertTrue(idle.canAct)
+    }
+
+    /// 这一次投屏还在暂定的那一台上（带着热点去连、没在网络上认出车机）、是替清单里一台记着的车机起的：详情的
+    /// 标题是那一台的名字，和首页那一行一样；不知道是替哪一台的，照旧是蓝牙里听到的名字。
+    func testTheDetailOfACastStillOnTheProvisionalPeerIsNamedAfterItsCar() async throws {
+        let world = try await DemoWorld.freeze(at: .casting)
+        var snapshot = await world.controller.snapshot
+        snapshot.session?.peer = DiscoveredPeer(
+            id: "bluetooth", name: "蓝牙里的名字", sinkID: Self.easyConn, origin: .bluetooth)
+        let key = ReceiverInterfaceSize.key(sinkID: Self.easyConn.raw, identity: "HU-A")
+        snapshot.cars = [
+            CarEntry(
+                id: key, name: "我的车", sinkID: Self.easyConn, remembered: true, settingsKey: key,
+                activity: .joiningHotspot(elapsedSeconds: 2, limitSeconds: 30, hotspot: .fromBluetooth))
+        ]
+        XCTAssertEqual(chinese.castDetail(snapshot, history: nil).title, "我的车")
+        snapshot.cars = []
+        XCTAssertEqual(chinese.castDetail(snapshot, history: nil).title, "蓝牙里的名字")
     }
 
     // MARK: CL 的「自动搜索车机」

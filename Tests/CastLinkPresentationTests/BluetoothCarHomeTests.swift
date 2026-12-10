@@ -181,8 +181,8 @@ final class BluetoothCarHomeTests: XCTestCase {
     }
 
     /// 一次只办一台，「重试」和详情页也算：最前面那一组正经蓝牙向车机要热点时，另一行的「重试」（手填地址那一次
-    /// 没成留下的那一行）灰着；点进别的车机的详情、上一次没成的那一次的详情，不给「开始投屏」「重试」。那一组
-    /// 没在办时照常给。
+    /// 没成留下的那一行）灰着；点进别的车机的详情，「开始投屏」摆着、灰着；上一次没成的那一次的详情不给「重试」。
+    /// 那一组没在办时照常给。
     func testWhileTheGroupInFrontIsAskingRetryAndTheDetailPagesWaitToo() async throws {
         // 手填地址的那一次没成：它不在清单里，那一行的按钮是「重试」（原样再连那个地址）。
         var manual = try await failedFromNetwork()
@@ -216,10 +216,11 @@ final class BluetoothCarHomeTests: XCTestCase {
             self.chinese.castDetail(
                 listed, history: nil, receiver: row, savedWiFi: nil, bluetoothIsAsking: asking
             )
-            .action
         }
-        XCTAssertEqual(idlePage(false), .start)
-        XCTAssertNil(idlePage(true))
+        XCTAssertEqual(idlePage(false).action, .start)
+        XCTAssertTrue(idlePage(false).canAct)
+        XCTAssertEqual(idlePage(true).action, .start, "蓝牙正替别的车机要热点：按钮摆着")
+        XCTAssertFalse(idlePage(true).canAct, "……灰着")
         XCTAssertTrue(CastPresentation.isAskingCarOverBluetooth(.working(.reaching)))
         for quietOne in [
             BluetoothCarConnection?.none, .some(.none), .some(.heard(name: nil)), .some(.failed(.timedOut)),

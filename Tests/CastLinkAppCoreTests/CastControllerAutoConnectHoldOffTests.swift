@@ -15,6 +15,22 @@ import XCTest
 /// 点开 App（从后台回来、重新启动）：这些都不带到这一回——人工断开的十分钟也一样。只是界面一闪（没进过后台
 /// 又报了一声「到前台」）的不算。
 final class CastControllerAutoConnectHoldOffTests: XCTestCase {
+    /// 控制器发出去的快照里最新的那一份。
+    private final class LatestSnapshot: @unchecked Sendable {
+        private let lock = NSLock()
+        private var last: CastSnapshot?
+        private var task: Task<Void, Never>?
+
+        init(_ snapshots: AsyncStream<CastSnapshot>) {
+            task = Task { [weak self] in
+                for await snapshot in snapshots { self?.lock.withLock { self?.last = snapshot } }
+            }
+        }
+
+        var latest: CastSnapshot? { lock.withLock { last } }
+        func cancel() { task?.cancel() }
+    }
+
     /// 一部手机：存储和接收端是同一份，App 可以「重开」（换一个新的控制器）。
     private struct Phone: Sendable {
         let world = World(picturesLater: true)
@@ -318,6 +334,40 @@ final class CastControllerAutoConnectHoldOffTests: XCTestCase {
             XCTAssertEqual(back.autoConnectHolds, [:], why)
             await controller.stopCasting()
         }
+    }
+
+    /// 人工断开之后的那十分钟此刻还按不按着，快照里说（`autoConnectPausedByHand`）：点了停止之后按着；它不在
+    /// 跟前、App 从后台回到前台，放开了——发出去的那一份快照里就不按着了（界面上「车机已停止投屏…十分钟内不会
+    /// 自动连接」那两句跟着它收）。有一次投屏开始了也不按着。
+    func testTheSnapshotSaysWhetherTheManualDisconnectStillHolds() async throws {
+        let phone = Phone()
+        let controller = phone.launch()
+        let fresh = await controller.snapshot
+        XCTAssertFalse(fresh.autoConnectPausedByHand, "没断开过：不按着")
+        try await phone.castOnceAndStop(controller)
+        let stopped = await controller.snapshot
+        XCTAssertTrue(stopped.autoConnectPausedByHand, "点了停止：按着")
+
+        phone.sink.goOffline()
+        try await waitUntil("它不在跟前了") { await controller.snapshot.receivers.rows.isEmpty }
+        let published = LatestSnapshot(controller.snapshots)
+        defer { published.cancel() }
+        await controller.applicationDidEnterBackground()
+        await controller.applicationWillEnterForeground()
+        try await waitUntil("回到前台：发出去的快照里不按着了") {
+            published.latest?.autoConnectPausedByHand == false
+        }
+        XCTAssertEqual(phone.released.last, "foreground")
+
+        phone.sink.comeOnline()
+        try await waitUntil("它回来了，自己连上") { phone.starts.last == "auto" }
+        await controller.stopCasting()
+        let again = await controller.snapshot
+        XCTAssertTrue(again.autoConnectPausedByHand, "又点了停止：又按着")
+        try await phone.castUntilThePictureIsOut(controller)
+        let casting = await controller.snapshot
+        XCTAssertFalse(casting.autoConnectPausedByHand, "他自己又点了投：不按着")
+        await controller.stopCasting()
     }
 
     /// 重新打开 App：上一次运行里按着的、人工断开的那十分钟都不带过来——刚点了停止就重开，它在跟前照样自己

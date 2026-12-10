@@ -2551,6 +2551,21 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
         }
     }
 
+    /// 用例说了算的配件证书：此刻是什么情形、被问过几回。
+    private final class Identity: @unchecked Sendable {
+        private let lock = NSLock()
+        private var status = AccessoryIdentityStatus.bundled
+        private var asked = 0
+        var reads: Int { lock.withLock { asked } }
+        func set(_ status: AccessoryIdentityStatus) { lock.withLock { self.status = status } }
+        func read() -> AccessoryIdentityStatus {
+            lock.withLock {
+                asked += 1
+                return status
+            }
+        }
+    }
+
     /// 用例说了算的一个开关：此刻蓝牙里听不听得到车机。
     private final class Heard: @unchecked Sendable {
         private let lock = NSLock()
@@ -2576,6 +2591,9 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
         let asks = SavedCalls()
         /// 给了 `flow` 才会被叫：控制器说「要着的那一回停掉」的那几回（`HotspotFlow.stopAsking`）。
         let stops = SavedCalls()
+        /// 给了 `flow` 才会记：控制器对蓝牙那一头说的「App 在前台了」（`HotspotFlow.appIsInFront`）和「去要」
+        /// （`askCar`），照先后。
+        let said = SavedCalls()
         /// 给了 `flow` 才会被叫：控制器每回经蓝牙去要之前说的「这一回只连哪一台」（`HotspotFlow.aim`）——记的是
         /// 那一台设备的摘要，不点名的记 `anyone`。
         let aims = SavedCalls()
@@ -2594,10 +2612,13 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
         /// - Parameter autoAsks: 连「等它收了场才回来」的那个口子也接上（`HotspotFlow.askCarAndWait`；要先给 `flow`）。
         /// - Parameter blocksAutoConnect: 组合根说这一台现在点开始不能直接投、为什么（`autoConnectBlocker`）。
         /// - Parameter scans: 运行环境给了本机地址表——接收端种类应要求「找一遍」的那一手才用得上（App 里是给了的）。
+        /// - Parameter secondProtocol: 另有一种投屏协议可选（设置里换得了）。
+        /// - Parameter identity: 配件证书此刻的情形由用例说（`CastEnvironment.accessoryIdentity`）。
         init(
             enabled: Bool = true, slowSaves: Bool = false, flow: Bool = false,
             store: InMemoryKeyValueStore? = nil, withoutVault: Bool = false, autoAsks: Bool = false,
-            blocksAutoConnect: String? = nil, scans: Bool = false, listsCars: Bool = false
+            blocksAutoConnect: String? = nil, scans: Bool = false, listsCars: Bool = false,
+            secondProtocol: Bool = false, identity: (@Sendable () -> AccessoryIdentityStatus)? = nil
         ) {
             let (notes, phone, made, clock) = (self.notes, self.phone, self.made, self.clock)
             let monitor = LocalLinkMonitor(addresses: addresses, clock: clock, notes: notes)
@@ -2620,9 +2641,10 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
                 runtime: RuntimeEnv(
                     clock: clock, random: DeterministicRandom(), fabric: InMemoryFabric(clock: clock),
                     connectivity: monitor, localAddresses: scans ? addresses : nil, notes: notes),
-                sinks: [sink], sources: [option], store: store ?? InMemoryKeyValueStore(),
-                localAddresses: flow ? addresses : nil)
+                sinks: secondProtocol ? [sink, IdleSink()] : [sink], sources: [option],
+                store: store ?? InMemoryKeyValueStore(), localAddresses: flow ? addresses : nil)
             environment.allowsBluetoothCast = enabled
+            environment.accessoryIdentity = identity
             if flow {
                 var askCarAndWait: (@Sendable () async -> BluetoothCarAskOutcome)?
                 if autoAsks { askCarAndWait = { [bluetooth] in await bluetooth.ask() } }
@@ -2632,9 +2654,13 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
                         let strictly = aim?.mayStandIn == false ? " strictly" : ""
                         aims.add("only", (aim?.only.device ?? "anyone") + strictly)
                     },
-                    askCar: { [asks] in asks.add("car", "asked") },
+                    askCar: { [asks, said] in
+                        asks.add("car", "asked")
+                        said.add("car", "asked")
+                    },
                     stopAsking: { [stops] in stops.add("car", "stop") }, askCarAndWait: askCarAndWait,
-                    carIsHeard: { [heard] in heard.isHeard })
+                    carIsHeard: { [heard] in heard.isHeard },
+                    appIsInFront: { [said] in said.add("app", "in front") })
             }
             let slow = slowSaves ? SlowStore(vault) : nil
             self.slow = slow
@@ -3597,6 +3623,45 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
         try await waitUntil("控制器自己经蓝牙向车机要了") { rig.bluetooth.asks == 1 }
     }
 
+    /// 蓝牙里听到一台该自己去连的车机、配件证书却拿不出来：不每听到一声就重读一遍证书（车机一秒里广播好几
+    /// 次），隔几秒才再看一眼；头一眼读出来变了，快照跟着发。看出来拿得出来了，照常自己去要。
+    func testTheIdentityIsNotRereadOnEveryAdvertisementWhileItCannotBeRead() async throws {
+        let store = InMemoryKeyValueStore()
+        let identity = Identity()
+        let rig = Rig(
+            flow: true, store: store, autoAsks: true, listsCars: true, identity: { identity.read() })
+        defer { rig.monitor.stop() }
+        try await usedTheCarOnceAndItsBluetoothMarksAreKept(rig, in: store)
+        let controller = rig.controller
+        rig.clock.advance(by: CastController.idleLongEnoughToRearm)
+        let published = Published(controller.snapshots)
+        defer { published.cancel() }
+        identity.set(.unreadable)
+        await controller.bluetoothListening(.partBegan)
+        await controller.bluetoothListening(.heard(Self.heardCar))
+        try await waitUntil("头一眼读出来拿不出来：快照跟着发") {
+            published.latest?.accessoryIdentity == .unreadable
+        }
+        let looked = identity.reads
+        for _ in 0..<5 { await controller.bluetoothListening(.heard(Self.heardCar)) }
+        XCTAssertEqual(identity.reads, looked, "紧跟着的几声不重读")
+        XCTAssertEqual(rig.bluetooth.asks, 0)
+
+        // 隔够了再看一眼：读出来又变了（清单没变），快照也跟着发。
+        rig.clock.advance(by: CastController.identityRereadForAHeardCar)
+        identity.set(.missing)
+        await controller.bluetoothListening(.heard(Self.heardCar))
+        XCTAssertEqual(identity.reads, looked + 1, "隔够了：再看一眼")
+        try await waitUntil("读出来变了：快照跟着发") { published.latest?.accessoryIdentity == .missing }
+        XCTAssertEqual(rig.bluetooth.asks, 0)
+
+        rig.clock.advance(by: CastController.identityRereadForAHeardCar)
+        identity.set(.bundled)
+        await controller.bluetoothListening(.heard(Self.heardCar))
+        try await waitUntil("拿得出来了：自己经蓝牙向车机要") { rig.bluetooth.asks == 1 }
+        rig.bluetooth.ends(.callsOff)
+    }
+
     /// 带着热点去连的那一次：手机（重新）连上了车机的热点，车机没在网络上露面，找满 20 秒，这一次没成。
     private func thePhoneJoinsTheCarWiFiAndNoCarIsFound(_ rig: Rig) async throws {
         let (controller, notes) = (rig.controller, rig.notes)
@@ -4545,6 +4610,31 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
         await controller.stopCasting()
     }
 
+    /// 带着车机给的热点去连、还没在网络上认出它的那一段，这一次投屏还在暂定的那一台上：这时删它（它不是上次
+    /// 用的那一台）不给删——正连着的就是它。
+    func testACarBeingJoinedThatIsNotTheLastUsedOneCannotBeDeleted() async throws {
+        let rig = Rig(flow: true, autoAsks: true, listsCars: true)
+        defer { rig.monitor.stop() }
+        let before = try await aCarThatIsNotTheLastUsedIsAskedAfterItsProbeTimedOut(rig)
+        let (controller, made) = (rig.controller, rig.made)
+        let carKey = ReceiverInterfaceSize.key(for: Self.car)
+        rig.clock.advance(by: .seconds(5))
+        rig.bluetooth.ends(.gives(Self.fromTheCar))
+        try await waitUntil("带着车机给的热点请手机去连") { made.count == before + 2 }
+        let joining = await rig.snapshot()
+        XCTAssertNotNil(joining.session)
+        XCTAssertNil(joining.session?.peer.identity, "前提：这一次还在暂定的那一台上")
+        XCTAssertEqual(joining.lastReceiver?.identity, "HU-BENCH", "前提：它不是上次用的那一台")
+
+        let deleted = await controller.deleteCar(receiverKey: carKey)
+        XCTAssertFalse(deleted, "正连着它：不给删")
+        let after = await rig.snapshot()
+        XCTAssertNotNil(after.session, "那一次投屏照旧在")
+        XCTAssertTrue(after.cars.contains { $0.id == carKey && $0.remembered }, "它还在用过的车机里")
+        rig.phone.releaseVerdicts()
+        await controller.stopCasting()
+    }
+
     /// 不是上次用的那一台，它等着再试的那一轮正排着：把它删了，那一轮作废，到点不再替它去要（原先只有删
     /// 上次用的那一台、或者蓝牙那一头正替它要着时才作废）。
     func testDeletingACarThatIsNotTheLastUsedCancelsTheRoundWaitingToRetryIt() async throws {
@@ -5489,6 +5579,48 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
         rig.phone.releaseVerdicts()
     }
 
+    /// 同上，可蓝牙那一头这当口正把热点交给投屏、叫停收不回来：带着热点回来开投的那一下不接——开关关了，不
+    /// 照样自己投起来，也就没有随后「把它停掉」、记成一次人工断开的那一下。之后用户自己从蓝牙那一组连，照常接。
+    func testAHotspotHandedOverAfterAutoConnectWasSwitchedOffIsNotTaken() async throws {
+        let rig = Rig(flow: true, autoAsks: true)
+        defer { rig.monitor.stop() }
+        try await anAutoConnectedProbeTimesOutAndTheCarIsAsked(rig)
+        let starts = rig.starts.count
+        await rig.controller.setCarAutoConnect(false, for: ReceiverInterfaceSize.key(for: Self.car))
+        rig.bluetooth.ends(.gives(Self.fromTheCar))
+        try await waitUntil("蓝牙那一头收了场") { rig.autoAsks.last?.hasPrefix("state=ended") == true }
+        await rig.settle()
+        let after = await rig.snapshot()
+        XCTAssertNil(after.session, "没有起一次投屏")
+        XCTAssertEqual(rig.starts.count, starts)
+        XCTAssertEqual(rig.stages.last, "not_taken reason=called_off")
+
+        let taken = await rig.controller.castToCarHeardOverBluetooth(
+            named: "车机", wifi: Self.fromTheCar, via: TwoReceiverSink.sinkID)
+        XCTAssertEqual(taken, .taken, "用户自己从蓝牙那一组连：照常接")
+        rig.phone.releaseVerdicts()
+        await rig.controller.stopCasting()
+    }
+
+    /// 控制器自己正经蓝牙向车机要热点的时候，用户在设置里换了投屏协议：蓝牙那一头叫停（那一回是替原来那一种
+    /// 协议要的）；它要是照样给了热点，也不回来开投。
+    func testSwitchingTheProtocolWhileTheCarIsAskedCallsTheAskOff() async throws {
+        let rig = Rig(flow: true, autoAsks: true, secondProtocol: true)
+        defer { rig.monitor.stop() }
+        try await anAutoConnectedProbeTimesOutAndTheCarIsAsked(rig)
+        let stops = rig.stops.all.count
+        await rig.controller.selectReceiverProtocol(IdleSink.sinkID)
+        let changed = await rig.snapshot()
+        XCTAssertEqual(changed.selectedReceiverProtocol, IdleSink.sinkID, "前提：换成了")
+        XCTAssertNil(changed.autoRetry)
+        XCTAssertEqual(rig.stops.all.count, stops + 1, "要着的那一头叫停")
+        rig.bluetooth.ends(.gives(Self.fromTheCar))
+        try await waitUntil("蓝牙那一头收了场") { rig.autoAsks.last?.hasPrefix("state=ended") == true }
+        let after = await rig.snapshot()
+        XCTAssertNil(after.session, "要到了也不回来开投：选的已经不是这一种协议")
+        rig.phone.releaseVerdicts()
+    }
+
     // MARK: 「要到了热点、连上了网、找不到车机」和「这一次投屏收场了」那一声
 
     /// 带着**存着的**热点去连、连上了却在网络上找不到车机：那一笔记 `asked=0`，收场里也不说「车机刚在蓝牙里答过」
@@ -5921,11 +6053,80 @@ final class BluetoothOneTapCastScenarioTests: XCTestCase {
             XCTAssertEqual(rig.asks.all.count, 2, "回到前台接着要（\(backgroundFirst)）")
             XCTAssertEqual(
                 joins(rig), ["state=ask_car", "state=ask_car after=background"], "\(backgroundFirst)")
+            // 接着要之前先对蓝牙那一头说一声「App 在前台了」：它自己听系统的那一声可能晚一步到，晚到的话这一回
+            // 它当自己还在后台、不起。
+            XCTAssertEqual(
+                rig.said.all, ["car asked", "app in front", "car asked"], "\(backgroundFirst)")
             // 接着要的那一回照常办下去；再回一次前台不多要。
             await controller.bluetoothConnection(.working(.reaching))
             await controller.applicationWillEnterForeground()
             XCTAssertEqual(rig.asks.all.count, 2, "\(backgroundFirst)")
         }
+    }
+
+    /// 头一趟（这台车机还没用过）：蓝牙里要到热点、带着去连，没在网络上找到车机，这一次没成；清单里那一次算在
+    /// 暂定的那一行名下（没记过）。点它的「重试」——按车机开投的入口，带的是暂定那一行的标识：不知道是哪一台，
+    /// 再经蓝牙向车机要一遍（用户点的那个口子，不点名；蓝牙里此刻没听到它也去，通道自己先听一段）。原先这
+    /// 一下什么都不办（`no_car`），屏上那一行只能灰着。「添加车机」留下的那一行不走这里（它再来一遍从表单进）。
+    func testRetryingTheLeftoverOfAFirstBluetoothCastAsksTheCarAgain() async throws {
+        let rig = Rig(flow: true, listsCars: true)
+        defer { rig.monitor.stop() }
+        let controller = rig.controller
+        await controller.startDiscovery()
+        let taken = await controller.castToCarHeardOverBluetooth(
+            named: "车机", wifi: Self.fromTheCar, via: TwoReceiverSink.sinkID)
+        XCTAssertEqual(taken, .taken)
+        try await thePhoneJoinsTheCarWiFiAndNoCarIsFound(rig)
+        // 没成之后控制器可能自己接着再试：点停止，停在「没成」上。
+        if await controller.snapshot.autoRetry != nil { await controller.stopCasting() }
+        let failed = await rig.snapshot()
+        XCTAssertNil(failed.session)
+        let leftover = try unwrap(failed.cars.first { $0.id.hasPrefix(CarEntry.bluetoothIDPrefix) })
+        XCTAssertFalse(leftover.remembered, "前提：没记过的那一项")
+        guard case .ended(let ending) = leftover.activity, ending.route == .hotspotFromBluetooth else {
+            return XCTFail("前提：那一行说的是经蓝牙去连、没成的那一次：\(leftover.activity)")
+        }
+
+        rig.heard.set(false)
+        await controller.cast(toCar: leftover.id)
+        XCTAssertEqual(rig.asks.all.count, 1, "再经蓝牙向车机要一遍")
+        XCTAssertEqual(joins(rig).last, "state=ask_car")
+        XCTAssertEqual(rig.aims.all.last, "only anyone", "不知道是哪一台：不点名")
+    }
+
+    /// 头一趟（还没有用过的车机）：蓝牙里听到一台，用户点了那一组——连接器是界面去叫的，叫之前先告诉控制器
+    /// 这一声（`theUserAsksTheCarHeardOverBluetooth`）。取热点取到一半 App 退到后台、那一回被收掉：回到前台
+    /// 控制器接着要，不用再点一次。没告诉控制器的（原先就是这样）回来不接。
+    func testAnAskBegunFromTheHeardGroupIsTakenUpAgainInFrontToo() async throws {
+        for told in [true, false] {
+            let rig = Rig(flow: true)
+            defer { rig.monitor.stop() }
+            let controller = rig.controller
+            if told { await controller.theUserAsksTheCarHeardOverBluetooth() }
+            XCTAssertEqual(rig.asks.all.count, 0, "这一声只是记下：连接器由界面去叫")
+            await controller.bluetoothConnection(.working(.reaching))
+            await controller.applicationDidEnterBackground()
+            await controller.bluetoothConnection(.heard(name: "车机"))
+            rig.clock.advance(by: .seconds(10))
+            await controller.applicationWillEnterForeground()
+            XCTAssertEqual(rig.asks.all.count, told ? 1 : 0, "回到前台接着要（\(told)）")
+            XCTAssertEqual(joins(rig), told ? ["state=ask_car after=background"] : [], "\(told)")
+            XCTAssertEqual(rig.aims.all.last, told ? "only anyone" : nil, "不点名：不知道是哪一台")
+        }
+    }
+
+    /// 同上，可那一回办着的时候用户点了停止：回到前台不接着要。
+    func testAnAskBegunFromTheHeardGroupAndStoppedIsNotTakenUpAgain() async throws {
+        let rig = Rig(flow: true)
+        defer { rig.monitor.stop() }
+        let controller = rig.controller
+        await controller.theUserAsksTheCarHeardOverBluetooth()
+        await controller.bluetoothConnection(.working(.reaching))
+        await controller.stopCasting()
+        await controller.bluetoothConnection(.heard(name: "车机"))
+        await controller.applicationDidEnterBackground()
+        await controller.applicationWillEnterForeground()
+        XCTAssertEqual(rig.asks.all.count, 0)
     }
 
     /// 不接着要的几种：那一回是没要到的（不是被收掉的，屏上有「重试」）；退到后台之前用户点了停止；连接器

@@ -169,6 +169,27 @@ final class AutoRetryHomeTests: XCTestCase {
         XCTAssertEqual(cars(heard, stopped).card?.subtitle, "蓝牙已发现", "对照：停下之后蓝牙那一组照常")
     }
 
+    /// 等着再试时点进详情：刚才没成的是经蓝牙向车机要热点那一步的，说明说那一步为什么没要到，不拿更早那一次
+    /// 投屏的原因；最近没成的是一次投屏的，照旧说它的原因。
+    func testTheDetailSaysWhyTheCarWasNotAskedWhenThatIsWhatFailedLast() async throws {
+        var snapshot = try await waitingToRetry()
+        XCTAssertNil(snapshot.autoRetry?.bluetoothFailure, "前提：最近没成的是一次投屏")
+        XCTAssertEqual(
+            chinese.castDetail(snapshot, history: nil).explanation,
+            chinese.copy.reasonMessage(.receiverUnreachable, overBluetooth: false, forBrowser: false))
+        let said: [(BluetoothCarConnection.Failure, String)] = [
+            (.timedOut, "未能通过蓝牙获取车机热点。"), (.carNotReached, "未能通过蓝牙获取车机热点。"),
+            (.carNotHeard, "未通过蓝牙发现车机。"), (.pairingNotCompleted, "蓝牙配对未完成。"),
+        ]
+        for (failure, line) in said {
+            snapshot.autoRetry?.bluetoothFailure = failure
+            let detail = chinese.castDetail(snapshot, history: nil)
+            XCTAssertEqual(detail.explanation, line, "\(failure)")
+            XCTAssertEqual(detail.action, .stop, "\(failure)")
+            XCTAssertEqual(detail.status, "未能连接，5 秒后自动重试", "\(failure)")
+        }
+    }
+
     /// 这一段里那一行不换成「设置车机热点」：名下没存热点的那一台，停下之后才叫人先填。
     func testTheRowIsNotTurnedIntoSetUpTheHotspotWhileRetrying() async throws {
         let snapshot = try await retrying(.waiting(secondsLeft: 5))

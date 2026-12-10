@@ -680,20 +680,35 @@ extension CastPresentation {
             return BluetoothCarCard(
                 title: title(nil), subtitle: line, state: .busy, action: .stop, footer: nil)
         case .failed(let failure):
-            let (line, advice): (String, String)
+            let advice: String
             switch failure {
             case .pairingNotCompleted:
-                (line, advice) = (copy.bluetoothPairingFailed, copy.bluetoothPairAgainAdvice)
-            // 从头到尾没听到车机（车机不在跟前）：不说「没要到热点」，说没发现、怎么让它露面。
+                advice = copy.bluetoothPairAgainAdvice
             case .carNotHeard:
-                (line, advice) = (copy.bluetoothCarNotHeard, copy.bluetoothCarNotHeardAdvice)
+                advice = copy.bluetoothCarNotHeardAdvice
             case .bluetoothUnavailable, .carNotReached, .carDoesNotSupport, .carRefused,
                 .carWantsPhoneHotspot,
                 .noNetworkGiven, .timedOut, .interrupted:
-                (line, advice) = (copy.bluetoothFailed, copy.bluetoothManualAdvice)
+                advice = copy.bluetoothManualAdvice
             }
             return BluetoothCarCard(
-                title: title(nil), subtitle: line, state: .failed, action: .retry, footer: advice)
+                title: title(nil), subtitle: bluetoothFailureLine(failure), state: .failed, action: .retry,
+                footer: advice)
+        }
+    }
+
+    /// 经蓝牙向车机要热点没要到，那一句怎么说。
+    func bluetoothFailureLine(_ failure: BluetoothCarConnection.Failure) -> String {
+        switch failure {
+        case .pairingNotCompleted:
+            return copy.bluetoothPairingFailed
+        // 从头到尾没听到车机（车机不在跟前）：不说「没要到热点」，说没发现。
+        case .carNotHeard:
+            return copy.bluetoothCarNotHeard
+        case .bluetoothUnavailable, .carNotReached, .carDoesNotSupport, .carRefused,
+            .carWantsPhoneHotspot,
+            .noNetworkGiven, .timedOut, .interrupted:
+            return copy.bluetoothFailed
         }
     }
 

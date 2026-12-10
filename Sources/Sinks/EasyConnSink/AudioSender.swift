@@ -130,6 +130,9 @@ actor AudioSender {
         case paused
     }
     private var hold: Hold?
+    /// 车机报声音焦点变化的那几笔，一条会话里最多记这么多：车机来回切音源的时候不把记录占满。
+    static let focusNoteLimit = 20
+    private var focusNotes = 0
     /// 被车机别的音源占着的时候（`Hold.displaced`），音乐以外的那几种（播报、语音、对讲）还发不发。
     ///
     /// 测试台上一版接收端量过：播报（TTS/VR/对讲）响的时候别的音源被压低、播完发 AudioStop 后音量回来，
@@ -302,7 +305,11 @@ actor AudioSender {
     ///   从不报「到手」，这一支留给会报的接收端。）上层要求停着的时候不因此恢复。
     /// - 短暂失去、被压低：什么都不改。车机自己静音或压低、自己恢复；实测我们照常发不妨碍它恢复。
     ///   （短暂失去期间车机把数据丢掉，这段带宽是白花的；停发会不会妨碍它恢复没有量过，所以不动。）
+    ///
+    /// 每一次记一笔 `easyconn.audio.focus code=<车机报的数> hold=none|displaced|paused`（`hold` 是处理完之后
+    /// 的样子），一条会话里记到 `focusNoteLimit` 笔为止。
     func focusChanged(_ change: EasyConnCarStatus.AudioFocusChange) {
+        defer { noteFocus(change) }
         switch change {
         case .lostPermanently:
             forgetDeclarations()
@@ -318,6 +325,18 @@ actor AudioSender {
         case .lostTransiently, .ducked:
             break
         }
+    }
+
+    private func noteFocus(_ change: EasyConnCarStatus.AudioFocusChange) {
+        guard focusNotes < Self.focusNoteLimit else { return }
+        focusNotes += 1
+        let held: String
+        switch hold {
+        case nil: held = "none"
+        case .displaced?: held = "displaced"
+        case .paused?: held = "paused"
+        }
+        notes?.note("easyconn.audio.focus", ["code": "\(change.rawValue)", "hold": held])
     }
 
     /// 先不出声，直到 `resume()`。已经向车机声明过的话，发 AudioStop 让它停掉播放器

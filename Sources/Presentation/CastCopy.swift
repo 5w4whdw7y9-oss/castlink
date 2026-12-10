@@ -1536,6 +1536,8 @@ public struct CastCopy: Sendable, Equatable {
     public var bluetoothFailed: String {
         pick("未能通过蓝牙获取车机热点", "Couldn’t get its hotspot over Bluetooth")
     }
+    /// 那一行的话（`bluetoothFailed` 这一类，行里不带句号）放进成段的说明里时，作一整句。
+    public func asSentence(_ line: String) -> String { pick("\(line)。", "\(line).") }
     /// 那一组下面，只在「听到、还没点」时有。请车机准备热点时会断开车机当前连接的外部 Wi‑Fi：界面上不写，写在
     /// 文档里。不提配对：经蓝牙取热点多数时候连上就通，没有等人点「配对」的那一段，写了会让人等一个不出现的提示；
     /// 车机真要求配对时那一行当场会说（`bluetoothPairing`）。

@@ -249,7 +249,8 @@ final class Startup: ObservableObject {
             vault: carWiFi, override: wifiOverride, castsOverWiFi: { CastPresentation.castsOverWiFi($0) },
             aim: { askCar.aim($0) },
             askCar: { await askCar.ask() }, stopAsking: { await askCar.stop() },
-            askCarAndWait: { await askCar.askAndWait() }, carIsHeard: { askCar.hearsACar() })
+            askCarAndWait: { await askCar.askAndWait() }, carIsHeard: { askCar.hearsACar() },
+            appIsInFront: { askCar.appIsInFront() })
         // 「照平常那样开投了，蓝牙让开」由控制器在开投的那一下当场说，和「经蓝牙向车机要」走同一个口子、同一个
         // 先后——不靠下面看快照的那一处补（快照晚到一步会把刚起的蓝牙连接停掉）。
         environment.castBegan = { askCar.castBegan() }
@@ -270,7 +271,8 @@ final class Startup: ObservableObject {
                 stop: { await bluetoothCar.cancel() }, castEnded: { bluetoothCar.castEnded() },
                 askAndWait: { await bluetoothCar.connectEvenIfNotHeardAndWait() },
                 aim: { bluetoothCar.aim($0) },
-                heard: { bluetoothCar.hearsACar }, located: { bluetoothCar.carLocated(as: $0) })
+                heard: { bluetoothCar.hearsACar }, located: { bluetoothCar.carLocated(as: $0) },
+                inFront: { bluetoothCar.cameToForeground() })
         }
         model = CastViewModel(
             controller: controller, initial: await controller.snapshot, copy: copy,

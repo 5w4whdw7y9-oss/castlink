@@ -235,6 +235,35 @@ final class CertificateFixInAppTests: XCTestCase {
         await rig.world.controller.stopCasting()
     }
 
+    /// 读文件的那一段里用户把这台车机删了：存好之后证书照换、那一次失败照清，可是不再投它——它还在网络上
+    /// 报着到、清单里有它那一行，视图模型不在删车时把记着的那一台忘掉的话，放行之后投的就是刚删掉的那一台，红。
+    func testReplacingDoesNotCastACarThatWasDeletedWhileTheFilesWereBeingRead() async throws {
+        let gate = Gate()
+        let rig = try await failedRig(.identityRejected, identity: expired, gate: gate)
+
+        rig.model.chooseCertificateFiles(thenCasting: rig.car.peer.id)
+        rig.model.certificateFilesPicked(.success([URL(fileURLWithPath: "/dev/null")]))
+        for _ in 0..<500 where !gate.isHolding {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertTrue(gate.isHolding, "前提：文件交出去了，还在读")
+
+        // 界面上「删除此车机」只给用过的车机；这里的车机没投成过，走的是同一个入口。
+        let deleted = await rig.model.deleteCar(receiverKey: ReceiverInterfaceSize.key(for: rig.car.peer))
+        XCTAssertTrue(deleted, "前提：没在投，删得掉")
+        let peer = rig.car.peer.id
+        XCTAssertTrue(
+            rig.model.snapshot.receivers.rows.contains { $0.peer.id == peer }, "前提：它还在清单里（还在网络上）")
+        gate.lift()
+
+        try await rig.world.waitUntil("证书换过了、那一次失败清掉了", seconds: 5) { snapshot in
+            snapshot.lastFailure == nil && snapshot.accessoryIdentity == fresh
+        }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let after = await rig.world.controller.snapshot
+        XCTAssertNil(after.session, "读文件期间这台车机被删了：存好了不投它")
+    }
+
     /// 同一个失败，从设置里（不带「接着投哪一台」）导入：证书换过了，那一次失败清掉，可是不替用户投。
     func testImportingWithoutComingFromTheFailureDoesNotCast() async throws {
         let rig = try await failedRig(.identityRejected, identity: expired)

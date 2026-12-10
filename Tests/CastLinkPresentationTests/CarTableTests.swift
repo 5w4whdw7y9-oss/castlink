@@ -591,8 +591,8 @@ final class CarTableTests: XCTestCase {
 
     /// 头一趟（这台车机还没投成过）：蓝牙里听到车机、点了那一组、要到热点之后那一次投屏没成。清单里那一次算在
     /// 暂定的那一行名下——没记过，控制器不认它的标识。蓝牙这时听着车机，那一组的「重试」是再经蓝牙向车机要一遍；
-    /// 不是按车机开投（那条路上控制器找不到这一台，点了没有反应）。蓝牙里暂时没听到车机时那一行的按钮是灰的
-    /// （它没有地址，重试不了），等再听到了才给「重试」。
+    /// 蓝牙里暂时没听到车机时那一行也给「重试」：走按车机开投的入口（带暂定那一行的标识），控制器认得出它说的
+    /// 是经蓝牙去连、没成的那一次，再经蓝牙向车机要一遍。
     func testRetryAfterTheFirstCastFromBluetoothFailedAsksTheCarAgain() async throws {
         let world = try await DemoWorld.freeze(at: .failedUnreachable)
         var snapshot = await world.controller.snapshot
@@ -619,10 +619,27 @@ final class CarTableTests: XCTestCase {
         XCTAssertEqual(heard.map(\.canAct), [true])
         XCTAssertEqual(heard.map(\.opens), ["行 bluetooth"], "点那一行进这一次的详情")
 
+        // 蓝牙里暂时没听到车机（比如车机在重启）：那一行照样给「重试」——走按车机开投的入口，控制器再经蓝牙向
+        // 车机要一遍，没听到也去（通道自己先听一段）。原先这时只有灰着的「开始投屏」。
         let quietNow = try XCTUnwrap(cars(notHeard, snapshot).table).map(shown)
         XCTAssertEqual(quietNow.map(\.title), ["TestCar-BT"])
-        XCTAssertEqual(quietNow.map(\.button), ["开始"])
-        XCTAssertEqual(quietNow.map(\.canAct), [false], "没有地址，重试不了")
+        XCTAssertEqual(quietNow.map(\.subtitle), heard.map(\.subtitle), "那一句还是那一次为什么没成")
+        XCTAssertEqual(quietNow.map(\.button), ["重试"])
+        XCTAssertEqual(quietNow.map(\.canAct), [true])
+        XCTAssertEqual(quietNow.map(\.opens), ["行 bluetooth"], "点那一行照样进这一次的详情")
+        let table = try XCTUnwrap(cars(notHeard, snapshot).table)
+        XCTAssertEqual(table.map(\.carID), [CarEntry.bluetoothIDPrefix + "pending"], "带的是暂定那一行的标识")
+
+        // 「添加车机」（手填热点去连的）留下的那一行不一样：它再来一遍从表单进，按钮照旧是灰的。
+        var typed = snapshot
+        typed.cars = [
+            CarEntry(
+                id: CarEntry.bluetoothIDPrefix + "pending", name: "TestCar-BT", sinkID: Self.easyConn,
+                activity: .ended(CarEnding(cause: .cast(ending.cause), route: .savedHotspot)))
+        ]
+        let typedRow = try XCTUnwrap(cars(notHeard, typed).table).map(shown)
+        XCTAssertEqual(typedRow.map(\.button), ["开始"])
+        XCTAssertEqual(typedRow.map(\.canAct), [false], "没有地址，重试不了")
     }
 
     /// 「添加车机」那一行：选的是蓝牙帮得上的那一种车机协议、这条路接着时摆在车机那几组下面，清单空着也摆；

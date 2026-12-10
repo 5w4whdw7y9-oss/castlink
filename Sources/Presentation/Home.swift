@@ -159,6 +159,9 @@ public struct CastDetail: Sendable, Equatable {
     /// 按钮）。车机热点对不上的那两种（名称不匹配、没连上）改热点是主的，排在前面，「重试」退成次要的「仍然重试」；
     /// 别的（手机没来连）「重试」是主的，改热点排在后面、次要。
     public var prefersWiFiSettings = false
+    /// `action` 那个按钮此刻点不点得了。一次只办一台：正投着别的车机、蓝牙正替别的车机要热点时，这一台的
+    /// 「开始投屏」摆着、灰着（和首页那一行一样），不藏。
+    public var canAct = true
     /// 正在投给车机浏览器：说明里写着「打开以下任一地址」，地址就得列在这一页上（和首页一样）。
     public let showsBrowserAddresses: Bool
     /// 画面和声音的读数（投着时现读）：分辨率、帧率、编码、码率、声音。
@@ -412,8 +415,8 @@ extension CastPresentation {
     /// `receiverIsListed`：点的那一台此刻在不在清单里（`carDetails(forKey:in:)`）。不在的那一台没有可投的：只说没在投、
     /// 不给按钮——开始投屏在首页那一组，怎么连到它由那一组的按钮去办；它名下的设置照样在这一页的「车载界面」那一组里改。
     /// `bluetoothIsAsking`：蓝牙那一头正替一台车机要热点（`isAskingCarOverBluetooth`，还没有哪一次投屏）。一次只办
-    /// 一台：这时这一页不给「开始投屏」「重试」，和正在投别的车机时一样——正办着的那一组进不了详情，开着的这一页
-    /// 说的一定是别的车机（或者上一次没成的那一次）。
+    /// 一台：这时这一页的「开始投屏」灰着（`CastDetail.canAct`）、不给「重试」，和正在投别的车机时一样——正办着
+    /// 的那一组进不了详情，开着的这一页说的一定是别的车机（或者上一次没成的那一次）。
     public func castDetail(
         _ snapshot: CastSnapshot, history: CastHistoryEntry?, viewers: Int? = nil,
         receiver: ReceiverRow? = nil, receiverIsListed: Bool = true,
@@ -446,13 +449,14 @@ extension CastPresentation {
             // 最近那一次投的就是这一台的话（比如 App 重开过、失败已经不在快照里了），连接过程照样列出来
             return CastDetail(
                 title: name, status: status, state: .idle,
-                action: snapshot.session == nil && !bluetoothIsAsking ? (setsWiFi ? .setWiFi : .start) : nil,
+                action: setsWiFi ? .setWiFi : .start,
                 explanation: stopped
                     ? copy.receiverAskedToStopHow
                     : held.map {
                         copy.reasonSuggestion(Self.failureReason(of: $0), forBrowser: forBrowser)
                     },
-                offersWiFiSettings: false, showsBrowserAddresses: false, numbers: [],
+                offersWiFiSettings: false, canAct: snapshot.session == nil && !bluetoothIsAsking,
+                showsBrowserAddresses: false, numbers: [],
                 history: history.flatMap { $0.title == name ? $0.detail : nil })
         }
         if let session = snapshot.session {
@@ -468,24 +472,29 @@ extension CastPresentation {
                 : line.state == .live && session.audio == .displaced
                     ? copy.audioDisplacedHow
                     : isFormat || line.text.contains(detail) ? nil : detail
+            // 还在暂定的那一台上（带着热点去连、没在网络上认出车机）：名字照替它起的那一台，和首页那一行一样。
+            let shown = carBehind(nil, in: snapshot)?.peer ?? session.peer
             return CastDetail(
-                title: displayName(of: session.peer), status: line.text, state: line.state, action: .stop,
+                title: displayName(of: shown), status: line.text, state: line.state, action: .stop,
                 explanation: explanation,
                 offersWiFiSettings: false,
                 showsBrowserAddresses: ReceiverStyle.of(session.peer.sinkID).group == .web,
                 numbers: numbers(of: session), history: history?.detail)
         }
         // 上一次没成、App 正自己接着办：顶上和首页那一行同一句、同一个按钮；说明只说刚才为什么没成——下一步
-        // App 自己在办，用不着叫人做什么。
+        // App 自己在办，用不着叫人做什么。刚才没成的是经蓝牙向车机要热点那一步的，说那一步的原因
+        // （`AutoRetry.bluetoothFailure`），不拿更早那一次投屏的。
         if let retrying = snapshot.autoRetry {
             let forBrowser = ReceiverStyle.of(retrying.peer.sinkID).group == .web
             return CastDetail(
                 title: displayName(of: retrying.peer), status: autoRetryLine(retrying.step), state: .busy,
                 action: .stop,
-                explanation: snapshot.lastFailure.map {
-                    copy.reasonMessage(
-                        $0.reason, overBluetooth: retrying.peer.origin == .bluetooth, forBrowser: forBrowser)
-                },
+                explanation: retrying.bluetoothFailure.map { copy.asSentence(bluetoothFailureLine($0)) }
+                    ?? snapshot.lastFailure.map {
+                        copy.reasonMessage(
+                            $0.reason, overBluetooth: retrying.peer.origin == .bluetooth,
+                            forBrowser: forBrowser)
+                    },
                 offersWiFiSettings: false, showsBrowserAddresses: false, numbers: [],
                 history: history?.detail)
         }
@@ -823,10 +832,12 @@ extension CastPresentation {
             state: .idle, action: .start, canAct: snapshot.session == nil)
     }
 
-    /// 没在投，而上一次投的就是这一台、是它自己要求停的（`SessionEnding.Cause.receiverAskedToStop`）。开始新的
-    /// 一次投屏时 `lastEnding` 清掉，这一句也就没了。
+    /// 没在投，而上一次投的就是这一台、是它自己要求停的（`SessionEnding.Cause.receiverAskedToStop`），那之后的
+    /// 十分钟还按着（`CastSnapshot.autoConnectPausedByHand`）。开始新的一次投屏时 `lastEnding` 清掉，这一句也就
+    /// 没了；十分钟放开了（满了、App 从后台回到前台）也不再说——这时它一出现就会自动连。
     static func stoppedByReceiver(_ peer: DiscoveredPeer, _ snapshot: CastSnapshot) -> Bool {
-        guard snapshot.session == nil, let ending = snapshot.lastEnding, ending.cause == .receiverAskedToStop
+        guard snapshot.session == nil, snapshot.autoConnectPausedByHand, let ending = snapshot.lastEnding,
+            ending.cause == .receiverAskedToStop
         else { return false }
         return isSameReceiver(ending.peer, peer)
     }

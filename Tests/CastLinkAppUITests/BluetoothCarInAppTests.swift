@@ -41,6 +41,14 @@ final class BluetoothCarInAppTests: XCTestCase {
         func say(_ now: BluetoothAvailability) { availability.send(now) }
     }
 
+    /// 控制器经蓝牙向车机要了几回（`HotspotFlow.askCar`）。
+    private final class Asked: @unchecked Sendable {
+        private let lock = NSLock()
+        private var times = 0
+        var count: Int { lock.withLock { times } }
+        func add() { lock.withLock { times += 1 } }
+    }
+
     private struct TimedOut: Error, CustomStringConvertible {
         let description: String
     }
@@ -113,8 +121,8 @@ final class BluetoothCarInAppTests: XCTestCase {
         XCTAssertNil(none.hotspotsOnRecord, "没有存取口：不知道")
     }
 
-    /// 手机的蓝牙用不用得了：视图模型留着连接器最新说的那一个，首页照它拼那一句、给不给「前往设置」；连接器
-    /// 还没说过的时候不知道，首页照平常说。
+    /// 手机的蓝牙用不用得了：视图模型留着连接器最新说的那一个，首页照它拼那一句、那一句带不带去系统设置的
+    /// 箭头；连接器还没说过的时候不知道，首页照平常说。
     func testTheHomeSaysWhatTheConnectorSaysAboutBluetooth() async throws {
         let world = DemoWorld(clock: VirtualClock())
         let car = FakeCar()
@@ -260,6 +268,27 @@ final class BluetoothCarInAppTests: XCTestCase {
         model.connectBluetoothCar()
         try await eventually("重试叫到了连接器") { car.connectCount == 2 }
         XCTAssertEqual(car.cancelCount, 0, "紧跟着点到的停止没有排进去")
+    }
+
+    /// 点那一组的「开始投屏」先告诉控制器、再叫连接器：取热点取到一半 App 退到后台、那一回被收掉，回到前台
+    /// 控制器接着要，不用再点一次。视图模型只叫连接器、不告诉控制器的话，回来没有人接着要，红。
+    func testAnAskBegunFromTheGroupIsTakenUpAgainByTheControllerAfterTheBackground() async throws {
+        let asked = Asked()
+        let world = DemoWorld(clock: VirtualClock(), askingCarOverBluetooth: { asked.add() })
+        let car = FakeCar()
+        let model = CastViewModel(
+            controller: world.controller, initial: await world.controller.snapshot, copy: .chineseSimplified,
+            bluetoothCar: car)
+
+        model.connectBluetoothCar()
+        try await eventually("开始叫到了连接器") { car.connectCount == 1 }
+        // 连接器走到哪一步是 App 的组合根照先后报给控制器的；这里替它报。
+        await world.controller.bluetoothConnection(.working(.reaching))
+        await world.controller.applicationDidEnterBackground()
+        await world.controller.bluetoothConnection(.heard(name: nil))
+        XCTAssertEqual(asked.count, 0, "在后台不去要")
+        await world.controller.applicationWillEnterForeground()
+        XCTAssertEqual(asked.count, 1, "回到前台：控制器接着要")
     }
 
     /// 「停止投屏」两头都说：连接器那一头叫一次停止；控制器那一头把已经开始的那一次投屏停掉——那一组还摆着、

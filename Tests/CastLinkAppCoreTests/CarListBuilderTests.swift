@@ -86,6 +86,35 @@ final class CarListBuilderTests: XCTestCase {
         XCTAssertEqual(cars(remembered: [one, two], bluetoothAsk: stranger).map(\.id), [first, second])
     }
 
+    /// 经蓝牙向一台车机要着热点、已经碰到它了（在连、在配对、在问、在等、在交给投屏）：它算「蓝牙里发现着」——
+    /// 办的时候我们自己不听广播，听到过的都不算发现着，不这样的话正和它说着话，它那一行的蓝牙图标却是灰的。
+    /// 还在找、还没碰到它（`searching`）和歇着等间隔的（`resting`）不算；没要到的不算。自己接着办的那一段盖在
+    /// 这一行上时一样算。
+    func testACarBeingAskedOverBluetoothCountsAsFoundOverBluetoothOnceItWasMet() {
+        let (one, two) = (Self.remembered("HU-1", name: "一号"), Self.remembered("HU-2", name: "二号"))
+        let second = "easyconn.reverse|HU-2"
+        func found(_ state: CarListBuilder.BluetoothAsk.State, pending: [CarListBuilder.Pending] = [])
+            -> [CarFound]
+        {
+            cars(
+                remembered: [one, two], pending: pending,
+                bluetoothAsk: CarListBuilder.BluetoothAsk(carID: second, state: state)
+            ).map(\.found)
+        }
+        for step in [BluetoothCarConnection.Step.reaching, .pairing, .asking, .waiting, .handing] {
+            XCTAssertEqual(found(.working(step)), [[], .bluetooth], "\(step)")
+        }
+        for step in [BluetoothCarConnection.Step.searching, .resting] {
+            XCTAssertEqual(found(.working(step)), [[], []], "\(step)：还没碰到它")
+        }
+        XCTAssertEqual(found(.failed(.carNotReached)), [[], []], "没要到的不算")
+        let peer = DiscoveredPeer(
+            id: "192.168.43.1:10930", name: "二号", sinkID: Self.easyConn, identity: "HU-2")
+        let retrying = CarListBuilder.Pending(
+            carID: nil, peer: peer, what: .retrying(.askingCarOverBluetooth, retriesDone: 0, limit: 3))
+        XCTAssertEqual(found(.working(.asking), pending: [retrying]), [[], .bluetooth])
+    }
+
     /// 同一个身份在网络上有两行（车机换了地址而旧的那一条还没撤、两个地址上各报了一条）：清单里还是一台。
     /// 用过的那一台照旧是用过的、带着上次用的时刻，不被后一行盖成「没用过的」；没用过的也只占一行。接的是
     /// 头一行。

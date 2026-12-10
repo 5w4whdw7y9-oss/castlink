@@ -94,12 +94,14 @@ struct CastDetailView: View {
                 case .start?:
                     if let receiver {
                         RowButton(title: copy.startCasting) { model.cast(to: receiver) }
+                            .disabled(!detail.canAct)
                     }
                 case .setWiFi?:
                     RowButton(title: wifiTitle) {
                         model.showWiFiEditor(
                             for: wifiPeer, thenRetry: failed, thenCast: failed ? nil : receiver)
                     }
+                    .disabled(!detail.canAct)
                 case .stopWaiting?:
                     RowButton(title: copy.cancel) { model.stopWaitingForReceiver() }
                 case .chooseCertificate(let replacing)?:

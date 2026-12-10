@@ -704,6 +704,54 @@ final class CarFoundByProbingThroughControllerTests: XCTestCase {
         await controller.applicationDidEnterBackground()
     }
 
+    /// 刚停了投屏、人下了车：手机离开了车机的网，可那张网还没算断的那两三秒里，试连到的那一行（没有身份）还在
+    /// 清单里、并在这台车机名下。这时点它那一行：那一行已经够不着了，照「它没在网络上」办，认的是这台车机
+    /// 自己——名下存着热点的带着它去连；没存着的经蓝牙去要，那一下点着名（旁边另有一台车机在广播也不会连到
+    /// 那一台）。照那一行没身份的样子去办的话：存着的热点用不上、经蓝牙去要也不点名，红。
+    func testTappingTheCarRightAfterThePhoneLeftItsNetworkIsStillAboutThatCar() async throws {
+        for hotspotOnRecord in [true, false] {
+            let wagon = Car.wagon
+            let chain = Chain(cars: [wagon])
+            defer { chain.monitor.stop() }
+            let controller = chain.controller
+            await controller.startDiscovery()
+            chain.nearby.change { $0 = [wagon] }
+            try await chain.tapTheCarHeardOverBluetooth()
+            try await chain.thePhoneJoinsAndTheSilentCarIsProbed(wagon)
+            try await chain.untilThePicture("出画面了")
+            try await waitUntil("车机给的热点存完了") { chain.notes.notes(about: "ble.cast.saved").count == 1 }
+            await controller.stopCasting()
+            if !hotspotOnRecord { try chain.vault.clear(for: wagon.key) }
+
+            // 人下了车：手机离开了它的网（那两三秒还没过去）。
+            chain.addresses.set([])
+            chain.monitor.recheck()
+            await controller.refreshLocalAddresses()
+            let leaving = await controller.snapshot
+            XCTAssertEqual(leaving.receivers.rows.map(\.peer.identity), [nil], "前提：试连到的那一行还在清单里，没有身份")
+            XCTAssertNotNil(leaving.cars.first { $0.id == wagon.key }?.receiver, "前提：它并在这台车机名下")
+
+            let startsBefore = chain.namedStarts.count
+            await controller.cast(toCar: wagon.key)
+            if hotspotOnRecord {
+                try await waitUntil("带着它名下存着的热点去连") {
+                    await controller.snapshot.session?.phase == .waitingForLink
+                }
+                let joining = await controller.snapshot.cars.first { $0.id == wagon.key }?.activity
+                if case .joiningHotspot(_, _, .saved)? = joining {
+                } else {
+                    XCTFail("这一次投屏在它名下、用的是存着的热点：\(String(describing: joining))")
+                }
+                XCTAssertEqual(chain.namedStarts.count, startsBefore, "存着热点、蓝牙里没听到它：不经蓝牙")
+            } else {
+                try await waitUntil("经蓝牙去向车机要热点") { chain.namedStarts.count == startsBefore + 1 }
+                XCTAssertEqual(chain.namedStarts.last, "1", "知道要的是哪一台：点了名")
+            }
+            await controller.stopCasting()
+            await controller.applicationDidEnterBackground()
+        }
+    }
+
     /// 只有一台车。上一趟经蓝牙连成过、记下了它的记号；之后两样记号都变了（手机给这台设备换了标识、车机换了
     /// 广播里的内容），蓝牙里它成了一台认不出的。用户点它那一行：点了名的那一台没听到，听到的恰好一台认不出的
     /// ——这一回听的工夫到头，照老样子连它，要到热点、投上，新记号记到这台车机名下。下一回再听到它：认得出，

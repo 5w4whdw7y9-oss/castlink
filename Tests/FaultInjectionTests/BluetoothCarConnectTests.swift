@@ -2722,10 +2722,12 @@ final class BluetoothCarConnectTests: XCTestCase {
             "stop: { await bluetoothCar.cancel() }, castEnded: { bluetoothCar.castEnded() },",
             // 控制器自己接着办的那一种（自动连上的那一次局域网那一路没投成，换到蓝牙）：叫的是「等这一回
             // 收了场才回来」的那一下，从控制器到连接器两头都接上了。
-            "askCarAndWait: { await askCar.askAndWait() }, carIsHeard: { askCar.hearsACar() })",
+            "askCarAndWait: { await askCar.askAndWait() }, carIsHeard: { askCar.hearsACar() },",
             "askAndWait: { await bluetoothCar.connectEvenIfNotHeardAndWait() },",
             // 「此刻蓝牙里听不听得到车机」：带着存着的热点去连之前控制器要问，问的是连接器。
-            "heard: { bluetoothCar.hearsACar }, located: { bluetoothCar.carLocated(as: $0) })",
+            "heard: { bluetoothCar.hearsACar }, located: { bluetoothCar.carLocated(as: $0) },",
+            // 「App 在前台了」：控制器从后台回来、接着要被收掉的那一回之前先说，经后接上的那个口子到连接器。
+            "appIsInFront: { askCar.appIsInFront() })", "inFront: { bluetoothCar.cameToForeground() })",
             // 「紧接着要的那一回只连这一台」：控制器说，经后接上的那个口子到连接器；连接器填进脚本，通道照它
             // 只认那一台。
             "aim: { askCar.aim($0) },", "aim: { bluetoothCar.aim($0) },",

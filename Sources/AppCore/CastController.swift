@@ -246,6 +246,10 @@ public struct HotspotFlow: Sendable {
     /// 一起带着的（`BluetoothCarAim`）：别的记着的车机的记号（这几台不是它），和点名的那一台没听到时许不许
     /// 退到恰好听到的另一台——用户点的那一回许，控制器自己去的那几回不许（认不出的不自动）。
     public var aim: (@Sendable (BluetoothCarAim?) -> Void)?
+    /// App 在前台了（`BluetoothCarConnector.cameToForeground`）。控制器从后台回来、接着要被后台收掉的那一回之前
+    /// 先说这一声：蓝牙那一头不在前台时来叫的不起，而它自己听系统的那一声和控制器听到的不是同一声，谁先到
+    /// 不一定——不靠那个先后。组合根没接为 nil。
+    public var appIsInFront: (@Sendable () -> Void)?
 
     public init(
         applies: @escaping @Sendable (CastSnapshot) -> Bool,
@@ -255,7 +259,8 @@ public struct HotspotFlow: Sendable {
         stopAsking: (@Sendable () async -> Void)? = nil,
         askCarAndWait: (@Sendable () async -> BluetoothCarAskOutcome)? = nil,
         carIsHeard: (@Sendable () -> Bool)? = nil,
-        aim: (@Sendable (BluetoothCarAim?) -> Void)? = nil
+        aim: (@Sendable (BluetoothCarAim?) -> Void)? = nil,
+        appIsInFront: (@Sendable () -> Void)? = nil
     ) {
         self.applies = applies
         self.hasSavedHotspot = hasSavedHotspot
@@ -265,6 +270,7 @@ public struct HotspotFlow: Sendable {
         self.askCarAndWait = askCarAndWait
         self.carIsHeard = carIsHeard
         self.aim = aim
+        self.appIsInFront = appIsInFront
     }
 }
 
@@ -368,6 +374,10 @@ public struct CastSnapshot: Sendable, Equatable {
     /// `CastController.carWiFiSaved(for:)`；只放开「名称对不上」的）、它出了画面、App 从后台回到前台，那一项
     /// 就没了；重新打开 App 时是空的。别的「没开始成」不在里面——那些有 `lastEnding` 说明。
     public var autoConnectHolds: [String: AutoConnectHoldOffs.Why] = [:]
+    /// 人工断开（点了停止、点了取消、在车机上退出投屏）之后的那十分钟此刻还按着：这期间上次用的那一台出现也
+    /// 不自动连。满了十分钟、App 从后台回到前台、有一次投屏开始了，就不按着了。界面拿它决定还说不说「车机已
+    /// 停止投屏…十分钟内不会自动连接」。
+    public var autoConnectPausedByHand = false
     /// 每台车机的「自动连接」开关；未存过的车机默认为开（`true`）。键为 `ReceiverInterfaceSize.key(for:)`。
     public var carAutoConnect: [String: Bool] = [:]
 
@@ -422,12 +432,19 @@ public struct AutoRetry: Sendable, Equatable {
     public var retriesDone: Int
     /// 一轮最多自动再试几次。
     public var limit: Int
+    /// 这一轮里最近没成的是「经蓝牙向车机要热点」那一步时，蓝牙那一头说的原因；最近没成的是一次投屏（原因在
+    /// `CastSnapshot.lastFailure`）为 nil。
+    public var bluetoothFailure: BluetoothCarConnection.Failure?
 
-    public init(peer: DiscoveredPeer, step: Step, retriesDone: Int, limit: Int) {
+    public init(
+        peer: DiscoveredPeer, step: Step, retriesDone: Int, limit: Int,
+        bluetoothFailure: BluetoothCarConnection.Failure? = nil
+    ) {
         self.peer = peer
         self.step = step
         self.retriesDone = retriesDone
         self.limit = limit
+        self.bluetoothFailure = bluetoothFailure
     }
 }
 
@@ -555,7 +572,10 @@ public actor CastController {
     /// （`openingTheAppLetsGoOfEveryHoldOff`）。
     ///
     /// 只记在内存里：这十分钟只管一直留在前台的那一段。切出去再回来、重新打开 App，照常自动连。
-    private var manualDisconnect: (kind: ManualDisconnect, at: Instant, wall: Date)?
+    private var manualDisconnect: (kind: ManualDisconnect, at: Instant, wall: Date)? {
+        // 快照里那一项跟着走（`CastSnapshot.autoConnectPausedByHand`）；不在这里发快照，改它的那一处随后自己发。
+        didSet { state.autoConnectPausedByHand = manualDisconnect != nil }
+    }
 
     /// 哪一种人工断开。名字进记录（`cast.auto.skipped after=`、`cast.auto.released after=`）。
     private enum ManualDisconnect: String {
@@ -622,6 +642,14 @@ public actor CastController {
     /// 听到它自己去要；用户动了手就清。交成了、之后那一次投屏没成、自动再试也到头了的那一台也记在这里
     /// （`afterAnAttemptForACarCameToNothing`）：车机还在广播，不记的话每听到一声就又是一圈。
     private var heardStartsThatFailed: [String: (at: Instant, wall: Date)] = [:]
+    /// 蓝牙里听到该自己去连的车机、配件证书却拿不出来时，上一回为它重读证书的时刻：隔
+    /// `identityRereadForAHeardCar` 才再读（车机一秒里广播好几次，不每听到一声就读一遍）。
+    private var identityRereadForAHeardCarAt: Instant?
+    static let identityRereadForAHeardCar: TimeSpan = .seconds(5)
+    /// 控制器自己叫停的那一回自动去要（这一台的「自动连接」关了，`callOffWhatAutoConnectBegan`）是第几回。蓝牙
+    /// 那一头正交给投屏、收不回来的话，带着热点回来开投的那一下不接（`castToCarHeardOverBluetooth`）；那一回
+    /// 收了场、又起了一回就清。
+    private var automaticAskCalledOff: Int?
     /// 经蓝牙去要、因为「没听到车机」收了场的那一台：之后蓝牙里头一次听到它，放它过去一回——哪怕它正按着
     /// 「先不自动连」（`startTheCarHeardOverBluetoothIfItShould`）。只一回：再没成照别的没成办。
     private var waitsToBeHeard: String?
@@ -709,6 +737,8 @@ public actor CastController {
         /// 最近没成的是「经蓝牙向车机要热点」那一步（原因是过一会儿可能就好的那几种）：到点再要一遍，它不在
         /// 清单里也要——不在网络上报到的车机等不来它出现。
         var asksAgainOverBluetooth = false
+        /// 最近没成的是「经蓝牙向车机要热点」那一步时，蓝牙那一头说的原因（界面在等着再试的那一段照它说）。
+        var bluetoothFailure: BluetoothCarConnection.Failure?
         /// 这一轮是蓝牙里听到它起的头：再要的那一回、要到之后的那一次投屏照样记成听到起的。
         var beganHeard = false
         /// 最近没成的那一次是带着热点去连的、到收场都没在网络上认出车机：到点带着同一组再走一遍（连网、找、
@@ -1165,6 +1195,14 @@ public actor CastController {
         if state.cars != before { updates.yield(state) }
     }
 
+    /// 首页蓝牙那一组的「开始投屏」/「重试」（蓝牙里听到、认不出是哪一台的那一组）：连接器是界面自己去叫的，
+    /// 叫之前先说这一声——控制器记下「用户点起头的一回在办」（`usersAsk`，不知道是替哪一台）。取热点取到一半
+    /// App 退到后台、那一回被收掉的，回到前台控制器接着要（`resumeTheUsersAskCalledOffInBackground`），不用他
+    /// 再点一次。这一声只是记下，不去叫连接器。
+    public func theUserAsksTheCarHeardOverBluetooth() {
+        aBluetoothAskBegins(for: nil, byTheUser: true)
+    }
+
     /// 蓝牙连接器走到哪一步了（App 的组合根照先后把 `BluetoothCarConnector.connections()` 的每一个值报来）。
     /// 控制器自己起的那一回（`bluetoothAskIsFor` 记着替哪一台）：在办的那几步、没成的原因挂到清单里那一台
     /// 名下（`CarActivity.bluetooth` / `CarEnding.Cause.bluetooth`），界面不用自己记「用户点的是哪一台」。界面
@@ -1237,6 +1275,8 @@ public actor CastController {
             let again = askCar(named: ask.key)
         else { return }
         environment.runtime.note("cast.join", ["state": "ask_car", "after": "background"])
+        // 先对蓝牙那一头说「App 在前台了」：它不在前台时来叫的不起，而它自己听系统的那一声可能比这里晚到。
+        environment.hotspotFlow?.appIsInFront?()
         await again()
     }
 
@@ -1284,12 +1324,16 @@ public actor CastController {
     /// 这里只记，不连任何设备、不开投。
     ///
     /// 清单和两路的情形没变就不发快照：真手机上同一台车机的广播一秒里来好几次，每来一次都发一份的话界面跟着
-    /// 白比一遍。
+    /// 白比一遍。听到车机的那一下重读配件证书、读出来变了的也发。
     public func bluetoothListening(_ event: BluetoothListeningEvent) {
-        let before = (cars: state.cars, search: state.carSearch)
+        let before = (cars: state.cars, search: state.carSearch, identity: state.accessoryIdentity)
         defer {
             refreshCarList()
-            if state.cars != before.cars || state.carSearch != before.search { updates.yield(state) }
+            if state.cars != before.cars || state.carSearch != before.search
+                || state.accessoryIdentity != before.identity
+            {
+                updates.yield(state)
+            }
         }
         switch event {
         case .partBegan:
@@ -1376,6 +1420,14 @@ public actor CastController {
                 guard millisecondsIfLongEnough(since: failed.at, failed.wall) != nil else { continue }
                 heardStartsThatFailed[key] = nil
             }
+            let now = environment.runtime.clock.now()
+            if let identity = state.accessoryIdentity, !identity.isUsable,
+                let read = identityRereadForAHeardCarAt,
+                now.nanos &- read.nanos < Self.identityRereadForAHeardCar.nanos
+            {
+                return
+            }
+            identityRereadForAHeardCarAt = now
             rereadAccessoryIdentity()
             if let identity = state.accessoryIdentity, !identity.isUsable { return }
             guard let ask = askCarAndWait(named: key, mayStandIn: false) else { return }
@@ -2060,9 +2112,10 @@ public actor CastController {
     /// `stage=car_located afterMs=`、
     /// `stage=fallback reason=car_not_found afterMs=`；`ble.cast.saved ok=0|1`。都不带名称、密码、是哪一台。
     ///
-    /// - Returns: 这一次投屏开始了没有（`.taken`）。没开始的四种各记一笔 `stage=not_taken reason=`：`off`（没
+    /// - Returns: 这一次投屏开始了没有（`.taken`）。没开始的五种各记一笔 `stage=not_taken reason=`：`off`（没
     ///   打开）、`other_protocol`（用户此刻选的投屏协议不是这一种）、`already_casting`（已经有一次投屏了，见下）、
-    ///   `superseded`（等上一次投屏收干净的工夫，用户又点了别的）。叫的那一头（`BluetoothCarConnector`）拿它知道
+    ///   `superseded`（等上一次投屏收干净的工夫，用户又点了别的）、`called_off`（这一回是控制器自己去要、又被它
+    ///   自己叫停的）。叫的那一头（`BluetoothCarConnector`）拿它知道
     ///   该不该说「交出去了」；`already_casting` 那一种答的是 `.alreadyCasting`，那一头不说「没成」。
     ///
     /// 已经有一次投屏了（在投的、正在连的、排着队的）就不接：首页那一行是清单空着、没在投的时候才有的，用户点
@@ -2073,6 +2126,13 @@ public actor CastController {
     public func castToCarHeardOverBluetooth(named name: String, wifi: CarWiFiCredentials, via sink: SinkID)
         async -> BluetoothCarCastAnswer
     {
+        // 这一回是控制器自己去要、又被它自己叫停的（那一台的「自动连接」关了），蓝牙那一头正交给投屏、没收
+        // 回来：不接。接了的话那一头随后把它停掉，记成一次人工断开。
+        if automaticAskCalledOff != nil {
+            automaticAskCalledOff = nil
+            bluetoothAskIsFor = nil
+            return bluetoothCastNotTaken("called_off")
+        }
         // 这一回是「带着存着的去连之前先取一遍」取来的，可车机给的那一组没有密码：名下那一份带着密码，库里不拿
         // 空的盖它（`saveBluetoothWiFi`），这一次去连也用存着的那一份——拿空密码去连系统当场不认。
         if wifi.password.isEmpty, let pending = fetchingFirst {
@@ -2241,14 +2301,61 @@ public actor CastController {
     ///   `askCar(named:)`）：旁边另有一台车机在广播，也不会取回那一台的热点。它名下还没记着记号的（没经蓝牙
     ///   连成过）点不了名，照老样子听到像车机的就连。
     /// - 清单里没有这一项、它正在删、它既没搜到也不是用过的：不办，记 `cast.join state=not_taken reason=no_car`。
+    /// - 它名下挂着的那一行是试连到的（没有身份）、手机已经不在那一行的网上：照没搜到的那一种办。
+    /// - 没记过的那一项、说的是经蓝牙要到热点去连而没成的那一次：再经蓝牙向车机要一遍，不点名
+    ///   （`askAnyCarOverBluetoothForTheUser`）。「添加车机」留下的那一项不在这里（再来一遍从表单进）。
     public func cast(toCar id: String) async {
         refreshCarList()
         let car = state.cars.first { $0.id == id && !$0.isBeingDeleted }
-        if let row = car?.receiver { return await cast(to: row) }
         let known = car == nil ? nil : carsTable.first { $0.key == id }
+        if let row = car?.receiver {
+            // 挂在这台用过的车机名下的那一行没有身份（连上它的网之后试连到的），而手机已经不在那一行的网上
+            // （刚离开、那张网还没算断的那两三秒）：那一行够不着了，照它没身份的样子去办认不出是哪一台——名下
+            // 存着的热点用不上、经蓝牙去要也点不了名。照「它没在网络上」办（下面那条路认的是这台车机自己）。
+            // 点的这一下把本机地址重读一遍。
+            var outOfReach = false
+            if row.peer.identity == nil, known != nil {
+                localAddressesAre(environment.localAddresses?.currentAddresses() ?? state.localAddresses)
+                outOfReach = !Self.phoneIsOnNetwork(of: row.peer, among: state.localAddresses)
+            }
+            if !outOfReach { return await cast(to: row) }
+        }
+        // 没记过的那一项、说的是经蓝牙要到热点去连而没成的那一次（没在网络上认出车机，占着暂定的那一行）：不知道
+        // 是哪一台——再经蓝牙向车机要一遍。
+        if let car, known == nil, car.receiver == nil, case .ended(let ending) = car.activity,
+            case .cast = ending.cause, ending.route == .hotspotFromBluetooth
+        {
+            return await askAnyCarOverBluetoothForTheUser()
+        }
         await castJoiningTheHotspot(
             of: known.map { RememberedReceiver(sinkID: $0.sinkID, identity: $0.identity, name: $0.name) },
             endpoint: known?.endpoint)
+    }
+
+    /// 用户要再经蓝牙向车机要一遍热点，不知道是哪一台（清单里没记过的那一项的「重试」）：不点名，蓝牙里此刻
+    /// 没听到车机也去——通道自己先听一段，听到像车机的才连，听不到以「未通过蓝牙发现车机」收场。用户点的，和点
+    /// 清单里那一行同一套：原来等着的不等了、正扫描的停掉、上一次的收尾等它做完，这当口又点了别的就不办；
+    /// 控制器自己接着办的那一段到此为止。记录 `cast.join state=ask_car`；没办的 `state=not_taken reason=`。
+    private func askAnyCarOverBluetoothForTheUser() async {
+        let notTaken = { [runtime = environment.runtime] (reason: String) in
+            runtime.note("cast.join", ["state": "not_taken", "reason": reason])
+        }
+        guard environment.allowsBluetoothCast else { return notTaken("off") }
+        guard state.session == nil else { return notTaken("already_casting") }
+        guard environment.hotspotFlow?.askCar != nil else { return notTaken("no_way") }
+        // 退到后台了的不找蓝牙（理由同 `carryOut`）。
+        guard !inBackground else { return notTaken("background") }
+        stopAwaiting(noting: "cancelled")
+        stopScanning(why: "cast")
+        intent += 1
+        let mine = intent
+        await quiesce(mine)
+        guard mine == intent else { return notTaken("superseded") }
+        autoConnectHeldOffFor = nil
+        theUserTookOver()
+        environment.runtime.note("cast.join", ["state": "ask_car"])
+        publish()
+        await askCar(named: nil)?()
     }
 
     /// 带着这台用过的车机名下存着的热点去连（规矩见 `castToLastReceiverJoiningItsHotspot()`，两个入口都走这里）。
@@ -2510,6 +2617,12 @@ public actor CastController {
     /// 没有车机：答没接（`reason=car_not_listed`）——手机其实不在车机的网上，车机那一句帮不上忙。
     @discardableResult
     public func castToCarAlreadyOnTheNetwork(via sink: SinkID) async -> BluetoothCarCastAnswer {
+        // 控制器自己叫停的那一回回来开投：不接（同 `castToCarHeardOverBluetooth` 开头那一句）。
+        if automaticAskCalledOff != nil {
+            automaticAskCalledOff = nil
+            bluetoothAskIsFor = nil
+            return bluetoothCastNotTaken("called_off")
+        }
         guard environment.allowsBluetoothCast else { return bluetoothCastNotTaken("off") }
         guard sink == state.selectedReceiverProtocol else { return bluetoothCastNotTaken("other_protocol") }
         guard state.session == nil else {
@@ -3750,11 +3863,12 @@ public actor CastController {
         automaticAsks += 1
         let mine = automaticAsks
         automaticAsk = mine
+        automaticAskCalledOff = nil
         automaticAskIsFor = key
         automaticAskAbout = peer
         state.autoRetry = AutoRetry(
             peer: peer, step: .askingCarOverBluetooth, retriesDone: retryRound?.done ?? 0,
-            limit: Self.autoRetryLimit)
+            limit: Self.autoRetryLimit, bluetoothFailure: retryRound?.bluetoothFailure)
         if key == nil {
             environment.runtime.note("cast.auto.ask", ["state": "started", "after": "\(number)"])
         } else {
@@ -3786,6 +3900,7 @@ public actor CastController {
                 "cast.auto.ask",
                 ["state": "ended", "outcome": "failed", "reason": failure.rawValue, "afterMs": took])
         }
+        if automaticAskCalledOff == mine { automaticAskCalledOff = nil }
         guard automaticAsk == mine else { return }
         automaticAsk = nil
         let (heardKey, about) = (automaticAskIsFor, automaticAskAbout)
@@ -3988,6 +4103,7 @@ public actor CastController {
         round.ticket = retryTickets
         round.silence()
         round.stage = .waiting(due: environment.runtime.clock.now().adding(delay))
+        round.bluetoothFailure = bluetooth
         retryRound = round
         let (nth, of) = ("\(round.done + 1)", "\(Self.autoRetryLimit)")
         let afterMs = "\(delay.nanos / 1_000_000)"
@@ -4004,7 +4120,7 @@ public actor CastController {
         }
         state.autoRetry = AutoRetry(
             peer: round.peer, step: .waiting(secondsLeft: Self.wholeSeconds(delay.nanos)),
-            retriesDone: round.done, limit: Self.autoRetryLimit)
+            retriesDone: round.done, limit: Self.autoRetryLimit, bluetoothFailure: bluetooth)
         if inBackground {
             environment.runtime.note("cast.retry", ["state": "paused"])
         } else {
@@ -4180,7 +4296,8 @@ public actor CastController {
                     "limitMs": "\(Self.autoRetryCarWait.nanos / 1_000_000)",
                 ])
             state.autoRetry = AutoRetry(
-                peer: round.peer, step: .searchingForCar, retriesDone: round.done, limit: Self.autoRetryLimit)
+                peer: round.peer, step: .searchingForCar, retriesDone: round.done, limit: Self.autoRetryLimit,
+                bluetoothFailure: round.bluetoothFailure)
             armTheRetryTimer()
             return publish()
         }
@@ -4837,10 +4954,16 @@ public actor CastController {
         }
         publish()
         // 投屏协议改了当场改找新的那一种；别的设置（「投屏时传输声音」在内）对下一次投屏生效。
+        var stopsAskingTheCar = false
         if state.selectedReceiverProtocol != previousProtocol {
+            // 正经蓝牙向车机要着热点的那一回是替原来那一种协议要的：叫停（见 `HotspotFlow.stopAsking`）。
+            stopsAskingTheCar = automaticAsk != nil || fetchingFirst != nil || bluetoothAskIsFor != nil
+            if case .working = bluetoothNow { stopsAskingTheCar = true }
             receiverProtocolChanged()
         }
         if audioChanged { audioSettingChanged() }
+        // 叫停那一句要等，排在最后：等的工夫里别的事进得来，这一次要改的都已经改完。
+        if stopsAskingTheCar { await environment.hotspotFlow?.stopAsking?() }
     }
 
     /// 把此刻应该生效的实验开关送进外部盒子（`CastEnvironment.experimentsChanged`）：
@@ -5449,6 +5572,7 @@ public actor CastController {
     /// - Returns: 蓝牙那一头正替这一轮要着热点，要叫停（由叫的那一处去叫：那一句要等）。
     private func callOffWhatAutoConnectBegan(for receiverKey: String) -> Bool {
         if retryRound == nil, automaticAsk != nil, automaticAskIsFor == receiverKey {
+            automaticAskCalledOff = automaticAsk
             automaticAsk = nil
             automaticAskIsFor = nil
             state.autoRetry = nil
@@ -5462,7 +5586,10 @@ public actor CastController {
                     lastReceiver: state.lastReceiver)
         else { return false }
         let asking = round.stage == .asking
-        if asking { automaticAsk = nil }
+        if asking {
+            automaticAskCalledOff = automaticAsk
+            automaticAsk = nil
+        }
         state.autoRetry = nil
         cancelTheRetryRound(why: "switched_off")
         return asking
@@ -5482,15 +5609,16 @@ public actor CastController {
         autoConnectIfAUsedCarIsListed(only: receiverKey)
     }
 
-    /// 整组删除指定车机：先删钥匙串热点密码（失败则立刻停止、其余数据不动并记一笔，返回 false）；
-    /// 热点删成后再清全部名下保存数据（屏幕 DPI、自动连接开关、核对身份摘要、上次连接记录、连过端点与热点网段等），
-    /// 并叫停控制器正为它办的蓝牙要热点 / 自动重试。正投着或正连着这一台时不给删，返回 false。
+    /// 这一台是不是正在删的那几台里的（`deletingCars`：等钥匙串回话的那一下）。
     private func isDeleting(_ peer: DiscoveredPeer) -> Bool {
         deletingCars.contains { key in
             CarDataRegistry.peer(peer, belongsTo: key, lastReceiver: state.lastReceiver)
         }
     }
 
+    /// 整组删除指定车机：先删钥匙串热点密码（失败则立刻停止、其余数据不动并记一笔，返回 false）；
+    /// 热点删成后再清全部名下保存数据（屏幕 DPI、自动连接开关、核对身份摘要、上次连接记录、连过端点与热点网段等），
+    /// 并叫停控制器正为它办的蓝牙要热点 / 自动重试。正投着或正连着这一台时不给删，返回 false。
     @discardableResult
     public func deleteCar(receiverKey: String) async -> Bool {
         guard !deletingCars.contains(receiverKey) else { return false }
@@ -5506,6 +5634,13 @@ public actor CastController {
             return false
         }
         if let session = state.session, belongsToDeletedCar(session.peer) {
+            return false
+        }
+        // 这一次是替这一台起的、还在暂定的那一台上（带着热点去连、没在网络上认出车机）：也是正连着它。
+        if let active, active.progress.peer.identity == nil, active.carID == receiverKey {
+            return false
+        }
+        if pendingJoin?.carID == receiverKey {
             return false
         }
         // 在任何 await 之前同步立起「正在删」标记：等待钥匙串返回期间点它或自动连它都不起。

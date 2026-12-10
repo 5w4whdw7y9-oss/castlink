@@ -95,6 +95,7 @@ enum CarListBuilder {
     ///   - bluetoothAsk: 控制器经蓝牙向车机要热点的那一回，替的是清单里哪一台、走到哪一步 / 为什么没成。挂在那
     ///     一台名下：在办的盖过上一次的收场，让给「自己接着办的那一段」和在走的投屏；没成的盖过上一次投屏的
     ///     收场（它在那之后）。清单里没有这一台时不为它另起一行。
+    ///     在办、已经碰到它的那几步（在连、在配对、在问、在等、在交给投屏），它算「蓝牙里发现着」。
     ///   - phoneIsOn: 手机此刻在不在这个端点所在的网段上。
     static func cars(
         selected: SinkID?, listed: Set<SinkID>, remembered: [RememberedCar], rows: [ReceiverRow],
@@ -164,6 +165,11 @@ enum CarListBuilder {
             switch ask.state {
             case .working(let step):
                 entry.activity = .bluetooth(step)
+                // 已经碰到它了（在连、在问……）：算蓝牙里发现着。办的时候我们自己不听广播，照听到的算它是没发现的。
+                switch step {
+                case .reaching, .pairing, .asking, .waiting, .handing: entry.found.insert(.bluetooth)
+                case .resting, .searching: break
+                }
             case .failed(let why):
                 entry.activity = .ended(CarEnding(cause: .bluetooth(why), route: nil, automaticRetries: 0))
             }

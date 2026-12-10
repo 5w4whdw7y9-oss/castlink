@@ -870,7 +870,12 @@ public final class CastViewModel: ObservableObject {
         historyOwner = nil
         tab = .cast
         startTappedAt = ProcessInfo.processInfo.systemUptime
-        bluetoothActions.send { await bluetoothCar.connect() }
+        // 先告诉控制器「用户点起头的一回在办」、再叫连接器：被后台收掉的那一回，回前台由控制器接着要。
+        let controller = self.controller
+        bluetoothActions.send {
+            await controller.theUserAsksTheCarHeardOverBluetooth()
+            await bluetoothCar.connect()
+        }
     }
 
     /// 首页上次用的那一台没找到、手机不在它的网络上时的「开始投屏」，和那一组没成之后的「重试」：控制器
@@ -989,6 +994,17 @@ public final class CastViewModel: ObservableObject {
     public func deleteCar(receiverKey: String) async -> Bool {
         let deleted = await controller.deleteCar(receiverKey: receiverKey)
         guard deleted else { return false }
+        // 证书存好之后要接着投的正是这一台（文件还在读）：不投了——它还在网络上的话清单里有它那一行，不忘掉
+        // 的话存好的那一下投的就是刚删掉的这一台。
+        let pending =
+            peerToCastAfterCertificate
+            ?? certificateFlow.castsAfterStoring.flatMap { id in
+                snapshot.receivers.rows.first { $0.peer.id == id }?.peer
+            }
+        if let pending, ReceiverInterfaceSize.key(for: pending) == receiverKey {
+            peerToCastAfterCertificate = nil
+            forgetCastAfterCertificate()
+        }
         snapshot = await controller.snapshot
         await reloadCarWiFi()
         castPath.removeAll()

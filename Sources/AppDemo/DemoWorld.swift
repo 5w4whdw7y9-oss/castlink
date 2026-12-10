@@ -47,7 +47,8 @@ public final class DemoWorld: @unchecked Sendable {
         handshakeTimeout: TimeSpan = .seconds(10),
         notes: (any DiagnosticNotes)? = nil,
         accessoryIdentity: (@Sendable () -> AccessoryIdentityStatus)? = nil,
-        bluetoothCastSavingInto carWiFi: (any CarWiFiStore)? = nil
+        bluetoothCastSavingInto carWiFi: (any CarWiFiStore)? = nil,
+        askingCarOverBluetooth askCar: (@Sendable () async -> Void)? = nil
     ) {
         let directory = InMemoryServiceDirectory()
         let addresses = VirtualLocalAddresses([
@@ -76,6 +77,12 @@ public final class DemoWorld: @unchecked Sendable {
         if let carWiFi {
             environment.carWiFi = carWiFi
             environment.allowsBluetoothCast = true
+        }
+        // 用例要看「控制器经蓝牙向车机要」的那一声：接上那个口子（名下都算没存着热点）。
+        if let askCar {
+            environment.allowsBluetoothCast = true
+            environment.hotspotFlow = HotspotFlow(
+                applies: { _ in true }, hasSavedHotspot: { _ in false }, askCar: askCar)
         }
         controller = CastController(environment)
         self.runtime = runtime

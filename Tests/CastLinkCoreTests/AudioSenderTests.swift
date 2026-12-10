@@ -420,6 +420,24 @@ final class AudioSenderTests: XCTestCase {
         await sender.close()
     }
 
+    /// 车机每报一次声音焦点变化记一笔：车机报的数、处理完之后先不出声的原因；一条会话里记到上限为止。
+    func testEveryFocusChangeIsNotedUpToTheLimit() async throws {
+        let notes = RecordingNotes()
+        let sender = AudioSender(notes: notes)
+        await sender.focusChanged(.lostTransiently)
+        await sender.focusChanged(.lostPermanently)
+        await sender.focusChanged(.gained)
+        await sender.pause()
+        await sender.focusChanged(.lostPermanently)
+        let noted = notes.notes(about: "easyconn.audio.focus").map {
+            "\($0["code"] ?? "") \($0["hold"] ?? "")"
+        }
+        XCTAssertEqual(noted, ["4147 none", "4145 displaced", "4144 none", "4145 paused"])
+        for _ in 0..<(AudioSender.focusNoteLimit + 5) { await sender.focusChanged(.ducked) }
+        XCTAssertEqual(notes.notes(about: "easyconn.audio.focus").count, AudioSender.focusNoteLimit)
+        await sender.close()
+    }
+
     // MARK: - 被车机别的音源占着的时候，播报发不发
     //
     // 车机报的「永久失去」说的是音乐那一种长期的声音焦点。播报是另一回事：车机为它申请的是「短暂、可压低」的
