@@ -40,6 +40,8 @@ public enum EasyConnButton {
     /// 映射到统一输入事件。**只认点按和长按**：按下、抬起、双击都不触发。
     ///
     /// 若按下也触发，车机一次按键依次发「按下、抬起、点按」时会重复触发两次（切两首歌、确认两次）。
+    /// 只发「按下、抬起」的车机（方向盘上的多媒体键常见）由 `PressDetector` 在抬起那一下补成一次点按，
+    /// 到这里已经是点按。
     /// 返回 nil = 这一种不触发，或者这个键没有对应的语义（导航键等）；调用方照常应答即可。
     public static func inputEvent(from event: Event) -> InputEvent? {
         guard event.type == .click || event.type == .longPress else { return nil }
@@ -65,6 +67,78 @@ public enum EasyConnButton {
         case 4609: return .key(KeyEvent(.home))
         case 4610: return .key(KeyEvent(.back))
         default: return nil
+        }
+    }
+
+    /// 多媒体键的报法归一：只发「按下、抬起」的车机，把抬起补成一次点按。
+    ///
+    /// 方向盘上的播放/切歌键，有的车机在「亿连」这条连接上只报按下与抬起，从不报点按。`inputEvent(from:)`
+    /// 只认点按，于是这些键进来就被挡掉：声音走车机蓝牙音乐时它们根本不经过这条连接（车机本地就切了），
+    /// 一改成声音随投屏，就变成「画面能点、方向盘切不了歌」。
+    ///
+    /// 这里按「这一次会话的报法」归一，两条路都只触发一次：
+    /// - 只发按下、抬起的车机：抬起那一下补成一次点按（紧接着那一下真点按若来了，算重复，吃掉）。
+    /// - 按下、抬起、点按三样都发的车机：抬起先触发，随后那一下点按被吃掉——和原来一样一次。
+    /// - 只发点按的车机：按下、抬起都没有，点按照旧触发。
+    ///
+    /// 只管多媒体键（`codes`）：别的键（主页、返回、焦点旋钮、音量）维持原样，免得一次按键多触发一次。
+    public struct PressDetector: Sendable {
+        /// 归一的键：播放 4160、下一首 4161、上一首 4162、暂停 4163、停止 4164、播放/暂停切换 4167。
+        public static let codes: Set<Int> = [4160, 4161, 4162, 4163, 4164, 4167]
+
+        /// 抬起补出来的那一下之后，多久之内来的点按算同一次按键（三样都发的车机，点按紧跟抬起）。
+        public static let duplicateWindow: Int64 = 800_000_000
+
+        /// 这一下来算什么。
+        public enum Decision: Equatable, Sendable {
+            /// 触发一下：事件照旧交给 `inputEvent(from:)`。
+            case trigger(Event)
+            /// 按下攒着，等抬起（或者等这一次的点按）：这一下先不触发。
+            case waiting
+            /// 这一次按键已经算过了，或者抬起没等到按下：不触发。
+            case duplicate
+        }
+
+        /// 按下过、还没抬起的键。
+        private var pressed: Set<Int> = []
+        /// 抬起补成点按的键 → 那一下的时刻（没有钟时为 nil）：紧接着跟来的点按算重复。
+        private var convertedAt: [Int: Int64?] = [:]
+
+        public init() {}
+
+        /// 车机报来一个按键，问它算哪一下。`nanos` 是此刻的单调时刻；没有钟时「点按算重复」只认一次，
+        /// 不看间隔。
+        public mutating func decide(_ event: Event, atNanos nanos: Int64? = nil) -> Decision {
+            guard Self.codes.contains(event.code) else { return .trigger(event) }
+            switch event.type {
+            case .down:
+                // 新的一次按下：上一次留下的「点按算重复」作废（抬起那一下会重新补）。
+                convertedAt[event.code] = nil
+                pressed.insert(event.code)
+                return .waiting
+            case .up:
+                guard pressed.remove(event.code) != nil else { return .duplicate }
+                convertedAt[event.code] = .some(nanos)
+                return .trigger(Event(code: event.code, type: .click, channel: event.channel))
+            case .longPress:
+                // 长按自己触发；这一次的抬起不再补。
+                pressed.remove(event.code)
+                return .trigger(event)
+            case .click:
+                // 点按已经把这一次按下说完了：随后若还有一下抬起，不再补。
+                pressed.remove(event.code)
+                guard let converted = convertedAt[event.code] else { return .trigger(event) }
+                convertedAt[event.code] = nil
+                if let converted, let nanos {
+                    let duplicate = nanos >= converted && nanos - converted <= Self.duplicateWindow
+                    return duplicate ? .duplicate : .trigger(event)
+                }
+                // 没有钟，或者补的时候就没有钟：只认「后面这一下」是重复。
+                return .duplicate
+            case .doubleClick:
+                // 双击不触发（和原来一样：只认点按和长按）。
+                return .duplicate
+            }
         }
     }
 

@@ -5058,6 +5058,26 @@ public actor CastController {
         sources.first(where: { $0.id.raw == settings.preferredSource })?.id ?? sources.first?.id
     }
 
+    // MARK: 系统的媒体键
+
+    /// 系统的媒体键（方向盘的蓝牙 AVRCP、锁屏、耳机线控）→ 车载界面：转成一次多媒体键送进正在投的那一路。
+    ///
+    /// 声音随投屏送到车机（不经车机蓝牙音乐）时，车机不把方向盘的切歌键交给投屏这条连接：按键到的是手机，
+    /// 由系统派给「正在播放」的那个 App。投屏期间那个 App 就是本 App（保活的那段静音拿着播放会话），
+    /// App 不接这些系统媒体键的话，按下去就没有任何一件事发生——这正是「声音不走蓝牙时切不了歌」的样子。
+    ///
+    /// 送到内容源之后走的是车机自己按键的同一条路（`InputEvent.key` → 车载界面一侧的多媒体键）。
+    /// 没在投、或者这一路已经断了时不送，返回 false。
+    @discardableResult
+    public func sendMediaKey(_ key: KeyEvent.Key) async -> Bool {
+        guard let session = active, Self.isConnected(session.progress.phase) else { return false }
+        environment.runtime.note(
+            "cast.mediaKey",
+            ["press": "\(key)", "audio": session.audio.leftToPhone ? "phone" : "cast"])
+        await session.source.inject(.key(KeyEvent(key)))
+        return true
+    }
+
     // MARK: 手机上的预览
 
     /// 两次「因为预览出现而要关键帧」之间至少隔这么久：界面刷新时预览那一块会接连出现、消失几下，

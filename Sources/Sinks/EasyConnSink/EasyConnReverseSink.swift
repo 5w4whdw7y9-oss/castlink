@@ -2596,6 +2596,12 @@ public final class EasyConnReverseSession: SinkSession, @unchecked Sendable {
     private var audioRoutingNoted: String?
     /// 切歌键的防抖（见 `buttonInput`）。由 `lifecycle` 护着。
     private var buttonDebounce = EasyConnButton.Debounce()
+    /// 多媒体键的报法归一（只发按下、抬起的车机，见 `buttonInput`）。由 `lifecycle` 护着。
+    private var pressDetector = EasyConnButton.PressDetector()
+    /// 已经记过几笔按键（见 `noteButtonEvent`）。由 `lifecycle` 护着。
+    private var buttonEventsNoted = 0
+    /// 一次会话最多记几笔按键。
+    static let buttonEventNotes = 8
     /// 已经记过一笔的授权校验命令号。
     private var licenseChecksNoted: Set<UInt32> = []
     /// 车机最近一次发 `0x103B0`（没有授权文件的车机才发）是什么时刻。
@@ -4035,26 +4041,68 @@ public final class EasyConnReverseSession: SinkSession, @unchecked Sendable {
         notes?.record(DiagnosticNote("easyconn.audio.routing", routing.noteFields))
     }
 
-    /// 车机的一个实体按键该不该往上送、送成什么：只认点按和长按（`EasyConnButton.inputEvent`），切歌键
-    /// 500 毫秒之内连着来的只算一次（`EasyConnButton.Debounce`；没给钟就不挡）。
+    /// 车机的一个实体按键该不该往上送、送成什么。
+    ///
+    /// 多媒体键（`EasyConnButton.PressDetector.codes`）先过 `pressDetector`：只发「按下、抬起」的车机，
+    /// 抬起那一下补成一次点按——声音随投屏送（不经车机蓝牙音乐）时，方向盘的切歌键只有这样才切得了歌。
+    /// 其余键照旧只认点按和长按（`EasyConnButton.inputEvent`）。切歌键 500 毫秒之内连着来的只算一次
+    /// （`EasyConnButton.Debounce`；没给钟就不挡）。
     private func buttonInput(_ button: EasyConnButton.Event) -> InputEvent? {
         let at = clock?.now().nanos
-        return lifecycle.withLock { () -> InputEvent? in
-            guard button.type == .click || button.type == .longPress else {
-                buttonTally.ignored += 1
-                return nil
+        let outcome = lifecycle.withLock { () -> (event: InputEvent?, outcome: String) in
+            let pressable: EasyConnButton.Event
+            if EasyConnButton.PressDetector.codes.contains(button.code) {
+                switch pressDetector.decide(button, atNanos: at) {
+                case .trigger(let decided):
+                    pressable = decided
+                case .waiting:
+                    buttonTally.ignored += 1
+                    return (nil, "pressed")
+                case .duplicate:
+                    buttonTally.ignored += 1
+                    return (nil, "duplicate")
+                }
+            } else {
+                guard button.type == .click || button.type == .longPress else {
+                    buttonTally.ignored += 1
+                    return (nil, "ignored")
+                }
+                pressable = button
             }
-            guard let event = EasyConnButton.inputEvent(from: button) else {
+            guard let event = EasyConnButton.inputEvent(from: pressable) else {
                 buttonTally.unmapped += 1
-                return nil
+                return (nil, "unmapped")
             }
-            if let at, !buttonDebounce.admits(button, atNanos: at) {
+            if let at, !buttonDebounce.admits(pressable, atNanos: at) {
                 buttonTally.debounced += 1
-                return nil
+                return (nil, "debounced")
             }
-            if button.type == .click { buttonTally.clicks += 1 } else { buttonTally.longPresses += 1 }
-            return event
+            if pressable.type == .click { buttonTally.clicks += 1 } else { buttonTally.longPresses += 1 }
+            return (event, "sent")
         }
+        noteButtonEvent(button, outcome: outcome.outcome)
+        return outcome.event
+    }
+
+    /// 车机报来的按键头几笔（`easyconn.button.event`：键码、报法、送上去没有），一次会话最多记
+    /// `buttonEventNotes` 笔，只记键码不记载荷。
+    ///
+    /// 「方向盘切不了歌」是不是车机压根没把按键报过来，只有这几笔分得出来：一笔都没有 = 车机没发；
+    /// 有 `pressed` = 只报了按下；有 `duplicate` = 同一次按键报了两回；有 `unmapped` = 键码没有对应的语义。
+    private func noteButtonEvent(_ button: EasyConnButton.Event, outcome: String) {
+        guard let notes else { return }
+        let seen = lifecycle.withLock { () -> Int? in
+            guard buttonEventsNoted < Self.buttonEventNotes else { return nil }
+            buttonEventsNoted += 1
+            return buttonEventsNoted
+        }
+        guard let seen else { return }
+        notes.note(
+            "easyconn.button.event",
+            [
+                "n": "\(seen)", "code": "\(button.code)", "type": "\(button.type)",
+                "outcome": outcome,
+            ])
     }
 
     /// 车机问手机在哪（`0x10430`）：头一次记一笔 `easyconn.location.asked`，之后的照「又来了」那样数——

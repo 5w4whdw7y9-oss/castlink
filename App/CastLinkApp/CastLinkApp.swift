@@ -91,6 +91,9 @@ final class Startup: ObservableObject {
     }
 
     @Published private(set) var model: CastViewModel?
+    /// 系统媒体键（方向盘的蓝牙 AVRCP、锁屏、耳机线控）接进投屏的那一头（见 `LiveMediaKeys`）。
+    /// 和 App 同寿：接一次，之后一直是它。
+    private var mediaKeys: LiveMediaKeys?
     /// 手机的温控档位和电量，变了就记进现场记录（`device.thermal` / `device.battery`）。
     private var deviceCondition: DeviceConditionWatcher?
     /// 进程被冻过没有、冻了多久（`process.frozen`）：全 App 只这一处记，App 一启动就看着。
@@ -259,6 +262,12 @@ final class Startup: ObservableObject {
         // 「经蓝牙要到热点的那一次，在那个网络上找到了这台车机」也走这个口子：蓝牙那一头拿它记一笔核对。
         environment.bluetoothCarLocated = { askCar.carLocated($0) }
         let controller = CastController(environment)
+        // 系统媒体键接管：声音随投屏走（不经车机蓝牙音乐）时，方向盘的切歌键到的是手机、不是车机那条连接，
+        // 只有接了才送得进车载界面（见 `LiveMediaKeys`）。
+        let mediaKeys = LiveMediaKeys(
+            send: { await controller.sendMediaKey($0) }, notes: diagnostics?.notes)
+        mediaKeys.start()
+        self.mediaKeys = mediaKeys
         var certificateImporter: (any AccessoryIdentityImporting)?
         // [裁:CarPlay同机 开始]
         certificateImporter = ExperimentalCarPlayRegistration.makeCertificateImporter(

@@ -18,6 +18,7 @@ App/CastLinkApp/CastLinkApp.swift: bluetoothCarWatch = Task { @MainActor [weak s
 App/CastLinkApp/CastLinkApp.swift: bluetoothReports = Task { for await event in reports { await controller.bluetoothListening(event) } }
 App/CastLinkApp/CastLinkApp.swift: let turning = Task {
 App/CastLinkApp/LiveKeepAlive.swift: Task { @MainActor in backgroundTask.renewIfCastingInBackground() }
+App/CastLinkApp/LiveMediaKeys.swift: Task {
 Sources/Adapters/SystemRuntime/DeviceConditionWatcher.swift: Task { @MainActor in self?.read() }
 Sources/AppCore/CastController.swift: Task { [weak self] in
 Sources/AppCore/CastController.swift: Task { [weak self] in

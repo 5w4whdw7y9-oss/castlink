@@ -484,6 +484,15 @@ final class EasyConnDiagnosticsTests: XCTestCase {
             text("easyconn.button.totals"),
             ["clicks=1 longPresses=1 ignored=3 unmapped=1 debounced=2 unreadable=3"])
         XCTAssertEqual(text("easyconn.touch.first").count, 1)
+        // 头几笔按键当场就记（键码、报法、送上去没有）：「方向盘切不了歌」是不是车机压根没把按键报过来，
+        // 只有这几笔分得出来。这一串的第一下是按下（等抬起），第二下抬起补成一次点按。
+        XCTAssertEqual(
+            text("easyconn.button.event").prefix(3),
+            [
+                "n=1 code=4161 type=down outcome=pressed",
+                "n=2 code=4161 type=up outcome=sent",
+                "n=3 code=4161 type=click outcome=duplicate",
+            ])
         await session.teardown()
         XCTAssertEqual(text("easyconn.touch.totals").count, 1, "收场调两遍也只记一次")
 
