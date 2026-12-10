@@ -1,0 +1,266 @@
+# Sources/、App/ 里另起的非结构化任务（Task { … }、Task(priority:) { … }、Task.detached、Task<…> { … }）登记在这里：
+# 一行一处，「路径: 那一行代码」，不带行号。门禁（Tools/ci/gate.sh → Tools/ci/registered.py）拿现在数到的和这里对：
+#   多出来一处 → 门禁不过。另起的任务不跟着起它的那个任务取消，起它的那一位返回时它也不一定办完（有过一笔：
+#   点了停止之后还去连车机，改动本身看着对，漏的就是这一条）。能用任务组就用任务组（group.addTask 不用
+#   登记）；真要另起，在同一笔里登记进来——评审时看得到这个文件动了，照三条审：进去时是不是已经被取消了、句柄有没有
+#   人取消并等它完、重新进入时有没有意图 / 代次守着。
+#   少了一处 → 门禁照过，提醒把那一行从这里去掉。
+# 登记过的那一行改了字也算新的：动过就再看一眼。别手改：python3 Tools/ci/registered.py --write tasks
+App/CastLinkApp/CastLinkApp.swift: Task { @MainActor [weak self] in
+App/CastLinkApp/CastLinkApp.swift: Task { @MainActor [weak self] in
+App/CastLinkApp/CastLinkApp.swift: Task { @MainActor [weak self] in
+App/CastLinkApp/CastLinkApp.swift: Task { @MainActor [weak self] in
+App/CastLinkApp/CastLinkApp.swift: Task { @MainActor [weak self] in
+App/CastLinkApp/CastLinkApp.swift: Task { @MainActor in
+App/CastLinkApp/CastLinkApp.swift: Task { @MainActor in
+App/CastLinkApp/CastLinkApp.swift: autoCast = Task { [weak self] in
+App/CastLinkApp/CastLinkApp.swift: bluetoothCarWatch = Task { @MainActor [weak self] in
+App/CastLinkApp/CastLinkApp.swift: bluetoothReports = Task { for await event in reports { await controller.bluetoothListening(event) } }
+App/CastLinkApp/CastLinkApp.swift: let turning = Task {
+App/CastLinkApp/LiveKeepAlive.swift: Task { @MainActor in backgroundTask.renewIfCastingInBackground() }
+Sources/Adapters/SystemRuntime/DeviceConditionWatcher.swift: Task { @MainActor in self?.read() }
+Sources/AppCore/CastController.swift: Task { [weak self] in
+Sources/AppCore/CastController.swift: Task { [weak self] in
+Sources/AppCore/CastController.swift: Task { [weak self] in
+Sources/AppCore/CastController.swift: Task { [weak self] in
+Sources/AppCore/CastController.swift: Task { [weak self] in _ = await self?.deleteCar(receiverKey: key) }
+Sources/AppCore/CastController.swift: Task { [weak self] in await self?.carryOut(mine, listed) }
+Sources/AppCore/CastController.swift: Task { [weak self] in await self?.carryOutTheReceiverDidNotReturn(mine) }
+Sources/AppCore/CastController.swift: Task { await self?.appearanceSettled(round) }
+Sources/AppCore/CastController.swift: Task { await self?.askPreviewKeyframeIfAViewerNeedsOne() }
+Sources/AppCore/CastController.swift: Task { await self?.awaitedReceiverDidNotAppear(round) }
+Sources/AppCore/CastController.swift: Task { await self?.joinWaitTicked(number) }
+Sources/AppCore/CastController.swift: Task { await self?.liveStatsTimerDue() }
+Sources/AppCore/CastController.swift: Task { await self?.liveStatsTimerDue() }
+Sources/AppCore/CastController.swift: Task { await self?.liveStatsWatchersChanged() }
+Sources/AppCore/CastController.swift: Task { await self?.networkSearchWindowPassed(count) }
+Sources/AppCore/CastController.swift: Task { await self?.previewKeyframeRetryDue() }
+Sources/AppCore/CastController.swift: Task { await self?.probeTimedOut(castNumber: number) }
+Sources/AppCore/CastController.swift: Task { await self?.probeWhereTheCarShouldBe(castNumber: number, since: since) }
+Sources/AppCore/CastController.swift: Task { await self?.receiverReturnLimitDue(number, round: round) }
+Sources/AppCore/CastController.swift: Task { await self?.scanProgressed(mine, progress) }
+Sources/AppCore/CastController.swift: Task { await self?.stopLocating(castNumber: number, with: nil) }
+Sources/AppCore/CastController.swift: Task { await self?.theRetryAlarmRang(ticket, tick: tick) }
+Sources/AppCore/CastController.swift: Task { await source.inject(.keyframeRequest) }
+Sources/AppCore/CastController.swift: let pump = Task { [weak self] in
+Sources/AppCore/CastController.swift: let task = Task { [weak self] in
+Sources/AppCore/CastController.swift: let task = Task { [weak self] in
+Sources/AppCore/CastController.swift: teardown = (nextTeardown, Task { await work() })
+Sources/AppCore/CastController.swift: waiting.probe = Task { [weak self] in
+Sources/AppCore/CastDayNight.swift: Task {
+Sources/AppCore/CastKeepAlive.swift: Task {
+Sources/AppCore/EarlySource.swift: let draining = Task { () -> MediaFrame? in
+Sources/AppCore/EarlySource.swift: let starting = Task { () -> (any Error)? in
+Sources/AppCore/LookLane.swift: Task { [weak self] in
+Sources/AppCore/SessionDecorators.swift: asker = Task {
+Sources/AppCore/TestPictureSource.swift: let task = Task { [weak self] in
+Sources/AppDemo/DemoContentSource.swift: let started = Task { [weak self] in
+Sources/AppUI/CastViewModel.swift: Task { [weak self] in
+Sources/AppUI/CastViewModel.swift: Task { [weak self] in
+Sources/AppUI/CastViewModel.swift: Task { [weak self] in
+Sources/AppUI/CastViewModel.swift: Task { [weak self] in
+Sources/AppUI/CastViewModel.swift: Task { [weak self] in await self?.reloadCarWiFi() }
+Sources/AppUI/CastViewModel.swift: if ticker != nil { Task { [weak self] in await self?.tick() } }
+Sources/AppUI/CastViewModel.swift: inCarWait = Task { [weak self] in
+Sources/AppUI/CastViewModel.swift: tasks.append(Task { [weak self] in await self?.reloadCarWiFi() })
+Sources/AppUI/CastViewModel.swift: ticker = Task { [weak self] in
+Sources/AppUI/Views/CastDetailView.swift: return await Task.detached(priority: .userInitiated) {
+Sources/AppUI/Views/Components.swift: Task { @MainActor in
+Sources/AppUI/Views/LivePreviewView.swift: Task { @MainActor in
+Sources/AppUI/Views/ManualConnectionSheet.swift: Task { @MainActor in
+Sources/AppUI/Views/RecentCastsView.swift: entries = await Task.detached(priority: .userInitiated) {
+Sources/AppUI/Views/WiFiEditorSheet.swift: Task {
+Sources/AppUI/Views/WiFiEditorSheet.swift: if wasTyping { Task { @MainActor in focus = .password } }
+Sources/AppUI/Views/WiFiEditorSheet.swift: if wasTyping { Task { @MainActor in focus = .password } }
+Sources/CastLinkCore/PeerEvents.swift: let task = Task {
+Sources/CastLinkCore/PeerEvents.swift: let task = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: Task {
+Sources/CastLinkCore/SessionCoordinator.swift: Task {
+Sources/CastLinkCore/SessionCoordinator.swift: Task {
+Sources/CastLinkCore/SessionCoordinator.swift: Task {
+Sources/CastLinkCore/SessionCoordinator.swift: Task { await relayMicrophone(from: session, to: source, notes: notes, board: microphoneBoard) }
+Sources/CastLinkCore/SessionCoordinator.swift: audioWatcher = Task { [weak self] in
+Sources/CastLinkCore/SessionCoordinator.swift: let closeWatcher = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: let formatWatcher = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: let holdWatcher = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: let inputPump = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: let presenceWatcher = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: let reclaimWatcher = Task { [weak self] in
+Sources/CastLinkCore/SessionCoordinator.swift: let relay = Task { () -> Int in
+Sources/CastLinkCore/SessionCoordinator.swift: let sender = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: let work = Task {
+Sources/CastLinkCore/SessionCoordinator.swift: pull = Task { await self.pullOne() }
+Sources/CastLinkPorts/BluetoothCarConnect.swift: Task { [weak self, stopCast] in
+Sources/Experimental/CarPlaySameDevice/CarPlayMediaTiming.swift: Task { await self.sendProbeAndReschedule() }
+Sources/Experimental/CarPlaySameDevice/CarPlayMediaTiming.swift: initialProbeTask = Task { [weak self] in
+Sources/Experimental/CarPlaySameDevice/CarPlayMediaTiming.swift: readTask = Task<Void, Never> { [weak self] in
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task {
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task {
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task {
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task { [weak self, weak loopback] in
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task { [weak self, weak loopback] in
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task { await iap2Handle.notifyControlConnected() }
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task { await iap2Handle.notifyControlConnected() }
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: Task { await self.dropPhoneIfCurrent(generation: generation) }
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: _ = await Task { await signal.wait() }.value
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: let activatorTask = Task { [weak self] in
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: let mediaTask = Task { [weak self] in
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: let task = Task { [weak self] in
+Sources/Experimental/CarPlaySameDevice/CarPlaySameDeviceSource.swift: self.task = Task {
+Sources/Experimental/CarPlaySameDevice/CarPlayUDPAudioReceiver.swift: Task { await dataSocket.close() }
+Sources/Experimental/CarPlaySameDevice/CarPlayUDPAudioReceiver.swift: controlDrainTask = Task<Void, Never> {
+Sources/Experimental/CarPlaySameDevice/CarPlayUDPAudioReceiver.swift: readTask = Task<Void, Never> { [weak self] in
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.finishReassociateActivity() }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.handleControlTimeout() }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.handleRejoinTimeout(secured: secured) }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.handleStartTimeout() }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.handleWiFiNameMismatchTimeout(droppedAfterMs: droppedAfterMs) }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.resendStartSession(attempt: attempt, generation: generation) }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.resumeAfterControlLost(stillGone: stillGone) }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.resumeAfterPostConnectLost(stillGone: stillGone) }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: Task { await self.sendDelayedSYN() }
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: readTask = Task<Void, Never> { [weak self] in
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: reassociateTask = Task<Void, Never> { [weak self] in
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: reassociateTask = Task<Void, Never> { [weak self] in
+Sources/Experimental/CarPlaySameDevice/IAP2SameDeviceActivator.swift: reconnectTimeoutTask = Task<Void, Never> { [weak self] in
+Sources/MediaSources/CarPlayLoopback/CarPlayLoopbackSource.swift: Task { await self.capExpired(expectedID: attachedID, expectedPause: pauseToken) }
+Sources/MediaSources/CarPlayLoopback/CarPlayLoopbackSource.swift: await Task { _ = await signal.wait() }.value
+Sources/MediaSources/CarPlayLoopback/CarPlayLoopbackSource.swift: let audioTask = Task {
+Sources/MediaSources/CarPlayLoopback/CarPlayLoopbackSource.swift: let controlTask = Task {
+Sources/MediaSources/CarPlayLoopback/CarPlayLoopbackSource.swift: let eventTask = Task {
+Sources/MediaSources/CarPlayLoopback/CarPlayLoopbackSource.swift: let mediaTask = Task {
+Sources/MediaSources/CarPlayLoopback/CarPlayLoopbackSource.swift: let pump = Task {
+Sources/MediaSources/CarPlayLoopback/EventBox.swift: writer = Task { [weak self] in
+Sources/MediaSources/CarPlayLoopback/HandlerTasks.swift: let task = Task {
+Sources/MediaSources/CarPlayLoopback/KeyframeChaser.swift: chase = Task { [clock] in
+Sources/MediaSources/CarPlayLoopback/KeyframeChaser.swift: firstPictureWatch = Task { [clock] in
+Sources/MediaSources/CarPlayLoopback/KeyframeChaser.swift: postponed = Task { [clock] in
+Sources/MediaSources/CarPlayLoopback/MicrophoneDesk.swift: Task { [weak self] in
+Sources/MediaSources/CarPlayLoopback/MicrophoneDesk.swift: let registration = Task { [weak self] () -> Int? in
+Sources/MediaSources/CarPlayLoopback/MicrophoneDesk.swift: pump = Task { [weak self] in
+Sources/PortContracts/AudioCaptureContract.swift: let reader = Task { () -> [CapturedAudio] in
+Sources/PortContracts/ConnectivityMonitorContract.swift: task = Task { [weak self] in
+Sources/PortContracts/ContractSupport.swift: let worker = Task {
+Sources/PortContracts/ContractSupport.swift: task = Task { [weak self] in
+Sources/PortContracts/CrossProcessSignalContract.swift: task = Task { [weak self] in
+Sources/PortContracts/DatagramContract.swift: task = Task { [weak self] in
+Sources/PortContracts/TransportContract.swift: Task { await close(server) }
+Sources/PortContracts/TransportContract.swift: Task { await close(server) }
+Sources/PortContracts/TransportContract.swift: let clientReader = Task { for await _ in client.incoming {} }
+Sources/PortContracts/TransportContract.swift: let connecting = Task {
+Sources/PortContracts/TransportContract.swift: let pump = Task {
+Sources/PortContracts/TransportContract.swift: let pump = Task {
+Sources/PortContracts/TransportContract.swift: let pump = Task {
+Sources/PortContracts/TransportContract.swift: let sender = Task { () -> String? in
+Sources/PortContracts/TransportContract.swift: let serverReader = Task { for await _ in server.incoming {} }
+Sources/Presentation/OrderedActions.swift: Task {
+Sources/Presentation/OrderedActions.swift: Task { continuation.resume(returning: await action()) }
+Sources/Simulation/BrowserSimulation.swift: Task { [channel] in
+Sources/Simulation/CarPlayRelaySource.swift: asking = Task { await Self.play(microphone, phone: phone, env: inside, log: log) }
+Sources/Simulation/CarPlayRelaySource.swift: let delivering = Task {
+Sources/Simulation/CarPlayRelaySource.swift: let feeding = Task {
+Sources/Simulation/FaultInjectingFabric.swift: Task { [self] in
+Sources/Simulation/FaultInjectingFabric.swift: await Task { _ = await self.wait() }.value
+Sources/Simulation/FaultInjectingFabric.swift: let task = Task { [self] in
+Sources/Simulation/FaultInjectingFabric.swift: relay = Task { [fabric] in
+Sources/Simulation/InMemoryFabric.swift: Task {
+Sources/Simulation/InMemoryTransport.swift: Task {
+Sources/Simulation/NetworkImpairment.swift: Task { try? await base.send(data) }
+Sources/Simulation/StreamingCarPlayPhone.swift: let reader = Task {
+Sources/Simulation/VirtualCarLifeCar.swift: Task {
+Sources/Simulation/VirtualCarLifeCarDiscovery.swift: Task {
+Sources/Simulation/VirtualCarLifeCarDiscovery.swift: Task {
+Sources/Simulation/VirtualCarLifeCarDiscovery.swift: Task {
+Sources/Simulation/VirtualCarPlayPhone.swift: eventTask = Task {
+Sources/Simulation/VirtualCarPlayPhone.swift: let timeout = Task { [weak self] in
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task {
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await channels.closeNow() }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await media.close() }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await self.closeTransports() }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await self.closeTransports() }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await self.reconnectMirror(session, after: generation) }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await self.returnToForeground(session) }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await self.runPulls(session, generation: generation, opening: opening) }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { await self.sendC2P(EasyConnCommand.C2P.checkSN, Self.json(["sn": "SIM-SN-0001"])) }
+Sources/Simulation/VirtualEasyConnCar.swift: Task { try? await ctrl.send(EasyConnFraming.control(0x40)) }
+Sources/Simulation/VirtualEasyConnCar.swift: _ = session.clock.schedule(after: delay) { Task { await self.sendCarStatus(status) } }
+Sources/Simulation/VirtualEasyConnCar.swift: await Task {}.value
+Sources/Simulation/VirtualEasyConnHeadUnit.swift: Task {
+Sources/Simulation/WebSocketClientChannel.swift: Task { await channel.run(host: host, path: path, origin: origin, key: key, ready: ready) }
+Sources/Sinks/BrowserReceiver/BrowserHTTPListener.swift: Task { [weak self] in
+Sources/Sinks/BrowserReceiver/BrowserHTTPListener.swift: Task { [weak self] in
+Sources/Sinks/BrowserReceiver/BrowserHTTPListener.swift: Task { await self.close() }
+Sources/Sinks/BrowserReceiver/BrowserHTTPListener.swift: Task { await transport.close() }
+Sources/Sinks/BrowserReceiver/BrowserHTTPListener.swift: if headDone.expire() { Task { await transport.close() } }
+Sources/Sinks/BrowserReceiver/BrowserHTTPListener.swift: let giveUp = clock.schedule(after: Self.closeFrameTimeout) { Task { await transport.close() } }
+Sources/Sinks/BrowserReceiver/BrowserHTTPListener.swift: let task = Task { [weak self] in
+Sources/Sinks/BrowserReceiver/BrowserReceiverSession.swift: Task { [channel] in await channel.close() }
+Sources/Sinks/BrowserReceiver/BrowserReceiverSession.swift: let limit = Task.detached {
+Sources/Sinks/BrowserReceiver/BrowserReceiverSession.swift: let sender = Task.detached { [outbox, channel] in
+Sources/Sinks/BrowserReceiver/BrowserReceiverSink.swift: let accept = Task { [weak self] in
+Sources/Sinks/BrowserReceiver/BrowserReceiverSink.swift: let inputTask = Task { [weak self] in
+Sources/Sinks/BrowserReceiver/BrowserReceiverSink.swift: let limit = Task.detached {
+Sources/Sinks/BrowserReceiver/BrowserReceiverSink.swift: let runTask = Task { [weak self] in
+Sources/Sinks/CarLifeSink/CarLifeSinkBrowse.swift: let forwarding = Task {
+Sources/Sinks/CarLifeSink/CarLifeSinkBrowse.swift: let task = Task {
+Sources/Sinks/CarLifeSink/CarLifeSinkDiscovery.swift: responder = Task { [weak self] in
+Sources/Sinks/CarLifeSink/CarLifeSinkDiscovery.swift: round = Task { [weak self] in await self?.sendRound() }
+Sources/Sinks/CarLifeSink/CarLifeSinkSession.swift: Task {
+Sources/Sinks/CarLifeSink/CarLifeSinkSession.swift: Task { await self.keepAliveTick(at: firedAt, generation: generation) }
+Sources/Sinks/CarLifeSink/SharedDatagramPort.swift: let task = Task {
+Sources/Sinks/CarLifeSink/SharedDatagramPort.swift: pump = Task { [weak self] in
+Sources/Sinks/EasyConnSink/AudioSender.swift: Task { await self?.wentQuiet(type, after: sent) }
+Sources/Sinks/EasyConnSink/AudioSender.swift: writer = Task { [weak self] in
+Sources/Sinks/EasyConnSink/EasyConnProbing.swift: Task {
+Sources/Sinks/EasyConnSink/EasyConnProbing.swift: let browsing = Task {
+Sources/Sinks/EasyConnSink/EasyConnProbing.swift: let driver = Task {
+Sources/Sinks/EasyConnSink/EasyConnProbing.swift: round = Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task { [weak self] in
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task { [weak self] in
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task { await promise.resolve(.failure(ProtocolError.timedOut("等待视频配置"))) }
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task { await self.resolve(.failure(CancellationError())) }
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task { await self?.expire(peer, batch: batch) }
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task { for listener in listeners { await listener.close() } }
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: Task { for transport in transports { await transport.close() } }
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: let task = Task { [weak self] in
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: let watchdog = Task {
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: livenessTask = Task { [weak self] in
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: microphoneCommander = Task { [weak self] in
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: track(Task { [weak self] in await self?.closeDoomed(control) })
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: track(Task { for await transport in ctrl.connections { await self.adoptControl(transport) } })
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: track(Task { for await transport in media.connections { await self.adoptMedia(transport) } })
+Sources/Sinks/EasyConnSink/EasyConnReverseSinkDiscovery.swift: let task = Task {
+Sources/Sinks/EasyConnSink/EasyConnSink.swift: Task {
+Sources/Tools/CastLinkPreview/CarPlayBenchCommand.swift: coordinator = Task {
+Sources/Tools/CastLinkPreview/CarPlayBenchCommand.swift: let feeder = Task {
+Sources/Tools/CastLinkPreview/EasyConnBenchCommand.swift: Task { await c2pReader.drainUntilClosed() }
+Sources/Tools/CastLinkPreview/EasyConnBenchCommand.swift: Task { await ctrlReader.drainUntilClosed() }
+Sources/Tools/CastLinkPreview/EasyConnBenchCommand.swift: Task { await p2cReader.drainUntilClosed() }
+Sources/Tools/CastLinkPreview/EasyConnBenchCommand.swift: Task { await self.answer(invite) }
+Sources/Tools/CastLinkPreview/EasyConnCommand.swift: let task = Task {
+Sources/Tools/CastLinkPreview/EasyConnCommand.swift: let task = Task {
+Sources/Tools/CastLinkPreview/EasyConnCommand.swift: let task = Task {
+Sources/Tools/CastLinkPreview/EasyConnCommand.swift: return Task {
+Sources/Tools/CastLinkPreview/EasyConnCommand.swift: return Task {
+Sources/Tools/CastLinkPreview/EasyConnCommand.swift: return Task {
+Sources/Tools/CastLinkPreview/H264StreamSource.swift: Task {
+Sources/Tools/CastLinkPreview/H264StreamSource.swift: Task {
+Sources/Tools/CastLinkPreview/H264StreamSource.swift: Task { await self.playFile(data, loop: loop, startOnViewer: startOnViewer, into: continuation) }
+Sources/Tools/CastLinkPreview/ServeCommand.swift: let casting = Task {
+Sources/Tools/CastLinkPreview/SimulatedLink.swift: Task {
+Sources/Tools/CastLinkPreview/SimulatedLink.swift: Task {
+Sources/Tools/CastLinkPreview/SimulatedLink.swift: Task {

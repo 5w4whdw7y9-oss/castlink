@@ -1,0 +1,126 @@
+name: CI
+
+# 还没在托管环境上跑通过：先只能手动起；跑通后再打开自动触发（push / pull_request）。
+on:
+  workflow_dispatch:
+
+# 依赖版本锁在 Package.resolved 里（已纳入版本库）。下面的构建与测试都带 --disable-automatic-resolution：
+# 清单与锁文件对不上时直接报错，而不是悄悄换一个版本。升级依赖是单独的一个提交。
+jobs:
+  test-linux:
+    name: build & test (Linux, Swift 6)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build --disable-automatic-resolution
+      - name: Test
+        run: swift test --disable-automatic-resolution
+      - name: Format lint
+        run: swift format lint --strict --configuration .swift-format --recursive Sources Tests
+      - name: No third-party names in UI text
+        run: python3 Tools/ci/ui-names.py
+
+  # 真套接字适配器在线程检查器下再跑一遍：这一层有自己的读线程、写队列、关闭与收发的并发，
+  # 是最容易出数据竞争的地方（传输契约里有专门的「关闭与收发同时发生」条款）。
+  # 不放在容器里跑：runner 默认的地址随机化位数太高，线程检查器起不来，要先调低，而容器里调不了。
+  tsan-sockets:
+    name: thread sanitizer (socket adapters)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.1"
+      - name: Lower ASLR entropy for ThreadSanitizer
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+      - name: Socket adapter tests under ThreadSanitizer
+        run: swift test --disable-automatic-resolution --sanitize=thread --filter 'PosixNetworkingTests'
+
+  # 配置自查：build-ios 的 scheme 列表必须盖住包里全部库 target（漏了就是那个 target 在 iOS 上没人编）。
+  consistency:
+    name: CI configuration self-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.1"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: iOS scheme list covers every library target
+        run: node Tools/ci/check-ios-schemes.mjs
+
+  # macOS：使用 runner 自带 Xcode。macos-15 默认 Xcode 16.4（Swift 6.1，与上方 Linux swift:6.1 对齐，
+  # 尚未验证）；macos-26 默认 Xcode 26.6（Swift 6.3，已验证 6.3.x / Linux 6.4.x）。仅跑两端，中间版本不逐一覆盖。
+  test-macos:
+    name: build & test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: Build
+        run: swift build --disable-automatic-resolution
+      # 分两步跑，红的时候一眼看得出是哪一类：
+      # 前一步是与 Linux 相同的那些测试；后一步是 Apple 平台适配器对着真的系统框架跑契约
+      # （Network.framework 的回环 TCP、本机 mDNS 的广播与浏览、VideoToolbox 编码），只有 macOS 上有内容。
+      - name: Test
+        run: swift test --disable-automatic-resolution --skip AppleAdapterTests
+      - name: Test Apple adapters against the real frameworks
+        run: swift test --disable-automatic-resolution --filter AppleAdapterTests
+
+  # iOS：只编译，不跑测试（测试都跑在 macOS / Linux 上）。castlink-preview 用了 iOS 上没有的 Process，
+  # 所以不编整个包，按产品逐个编。下面这些产品的依赖合起来要盖住全部库 target，例外只有
+  # Tools/ci/check-ios-schemes.mjs 里明列的那些；加了新 target 记得改这里，上面的 consistency 作业会查。
+  build-ios:
+    name: build (iOS Simulator)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
+      - name: Schemes
+        run: xcodebuild -list
+      - name: Build library products for iOS Simulator
+        run: |
+          set -eo pipefail
+          for scheme in AppleNetworking AppleMedia SystemRuntime PosixNetworking EasyConnSink BrowserReceiver \
+            CarLifeSink CarPlayLoopback CarPlaySameDevice CarPlaySameDeviceApple Simulation CarPlayControl IAP2 OPACK CastLinkPresentation \
+            CastLinkAppUI CastLinkAppDemo; do
+            echo "::group::$scheme"
+            xcodebuild build -quiet -scheme "$scheme" -disableAutomaticPackageResolution \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath .build/xcode
+            echo "::endgroup::"
+          done
+
+  browser-e2e:
+    name: browser receiver end-to-end (real Chrome)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.1"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # 真服务（真 TCP/HTTP/WebSocket）+ 真 Chrome（runner 自带 google-chrome，带 H.264）：
+      # 两条解码路径的逐帧像素核对、触控落点、重连、后台恢复、卡顿突发。Swift 单测里的虚拟浏览器不解码，
+      # 「浏览器到底能不能播」只有这里能验证。
+      - name: Browser end-to-end
+        run: node Tools/browser-e2e/run.mjs

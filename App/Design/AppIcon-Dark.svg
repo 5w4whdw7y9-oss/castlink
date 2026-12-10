@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- iOS 18 深色外观：背景透明，系统垫深色渐变；前景比默认外观暗一档，宽屏不用纯白免得刺眼。 -->
+  <defs>
+    <linearGradient id="display" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D5E2F5"/>
+      <stop offset="1" stop-color="#A9BDDB"/>
+    </linearGradient>
+    <linearGradient id="phone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4AAAFF"/>
+      <stop offset="1" stop-color="#1767F0"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="#4AAAFF" stroke-linecap="round" stroke-width="44">
+    <path d="M442.7 400 A80 80 0 0 1 581.3 400"/>
+    <path d="M373.4 360 A160 160 0 0 1 650.6 360" stroke-opacity="0.8"/>
+    <path d="M304.2 320 A240 240 0 0 1 719.8 320" stroke-opacity="0.6"/>
+  </g>
+  <rect x="176" y="452" width="672" height="296" rx="64" fill="url(#display)"/>
+  <rect x="456" y="496" width="112" height="208" rx="26" fill="url(#phone)"/>
+  <path d="M136 860 Q512 772 888 860" fill="none" stroke="#4AAAFF" stroke-opacity="0.45" stroke-width="40" stroke-linecap="round"/>
+</svg>

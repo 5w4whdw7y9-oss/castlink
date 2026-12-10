@@ -1,0 +1,23 @@
+// 工程级设置。签名相关的值不进仓库：把 Signing.local.xcconfig.template 复制成同目录的 Signing.local.xcconfig
+// （已被 .gitignore 忽略）再填自己的。App 的标识从 CASTLINK_BUNDLE_PREFIX 推出来。
+CASTLINK_BUNDLE_PREFIX = org.castlink.example
+DEVELOPMENT_TEAM =
+
+// 这一次构建的提交号和编译时间：构建脚本在 xcodebuild 命令行上给（Tools/xcode/build-stamp.sh），进 Info.plist，
+// 设置页「版本」和诊断记录开头显示的就是它们。直接在 Xcode 里点运行时没人给，留空，App 退回显示版本号。
+CASTLINK_GIT_COMMIT =
+CASTLINK_BUILD_TIME =
+
+// [裁:CarPlay同机 开始]
+// 配件身份（certificate.p7b、leaf.cer、private.x963）打包时从这个目录放进安装包，见 Tools/xcode/embed-identity.sh。
+// 目录必须在仓库之外，文件永远不进仓库：自己打包要带自己的。给真机打包时目录里没有这三个文件、或者不是
+// 一套，打包直接失败。模拟器构建不放也不报错。
+// 想换目录就在 Signing.local.xcconfig 里重写这一项。
+CASTLINK_IDENTITY_DIR = $(HOME)/.mfi-cert
+// 带不带，只有 YES / NO 两档，这里明写默认是带。要打不带证书的包（装上之后在 App 的设置里导入自己的那一套），
+// 在 Signing.local.xcconfig 里写 CASTLINK_EMBED_IDENTITY = NO，或者在 xcodebuild 命令行上给。写成别的值打包会停下。
+// 明写在这里而不是只靠脚本里「没给就是 YES」：这样终端里碰巧有一个同名的环境变量时，盖不过这一行。
+CASTLINK_EMBED_IDENTITY = YES
+// [裁:CarPlay同机 结束]
+
+#include? "Signing.local.xcconfig"

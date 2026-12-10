@@ -1,0 +1,10 @@
+// 复制成同目录的 Signing.local.xcconfig（不进仓库）后改成自己的值。
+// 包名前缀必须是你自己独有的（免费账号也一样）；团队标识在 Xcode 的「设置 › Accounts」里能看到。
+CASTLINK_BUNDLE_PREFIX = com.example.yourname
+DEVELOPMENT_TEAM = ABCDE12345
+
+// [裁:CarPlay同机 开始]
+// 配件身份的三个文件（certificate.p7b、leaf.cer、private.x963）放在哪个目录；不写就是 ~/.mfi-cert。
+// 必须是仓库之外的目录。带着它们打出来的安装包里有私钥，只能自己用。
+// CASTLINK_IDENTITY_DIR = $(HOME)/.mfi-cert
+// [裁:CarPlay同机 结束]

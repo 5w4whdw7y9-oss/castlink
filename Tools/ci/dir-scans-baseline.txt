@@ -1,0 +1,39 @@
+# 用例里列目录的地方（enumerator(…)、contentsOfDirectory(…)、subpathsOfDirectory(…)、subpaths(…)）登记在这里：
+# 一行一处，「路径: 那一行代码」，不带行号。门禁（Tools/ci/gate.sh → Tools/ci/registered.py）拿现在数到的和这里对：
+#   多出来一处 → 门禁不过。为的是一件事：把仓库里一个目录下的源文件都读一遍来核对的用例（扫源码文字的用例），
+#   那个目录下的文件改了它就该跑，可是门禁按依赖关系算受影响的测试包，它所在的测试包未必依赖那些目标——
+#   算不到，被读的文件改了，这条用例没跑，门禁照样是绿的。
+#   所以新写一处先分清列的是什么：
+#   ① 仓库里的源码目录：在同一笔里往 Tools/ci/source-readers.txt 加一行（测试包、目录、读它做什么），再登记到
+#      这里。评审时看得到这两个文件一起动了。
+#   ② 临时目录、系统目录（/proc/self/fd、用例自己建的目录）：直接登记到这里，不用加那张表。
+#   登记：python3 Tools/ci/registered.py --write dir-scans
+#   少了一处（那一行删了或者改了字）→ 门禁照过，提醒把登记去掉；那一处要是 ① 那种，顺手看一眼
+#   Tools/ci/source-readers.txt 里它那一行还该不该留。
+Tests/CarPlaySameDeviceAppleTests/AppPackagingTests.swift: return ((try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []).sorted()
+Tests/CarPlaySameDeviceTests/CarPlayRealSocketResourceLeakTests.swift: let fdEntries = try? FileManager.default.contentsOfDirectory(atPath: "/proc/self/fd")
+Tests/CarPlaySameDeviceTests/CarPlayResourceLeakTests.swift: return try? FileManager.default.contentsOfDirectory(atPath: "/proc/self/fd").count
+Tests/CastLinkAppCoreTests/CarDataCleanupHardeningTests.swift: guard let enumerator = fm.enumerator(at: dir, includingPropertiesForKeys: nil) else { continue }
+Tests/CastLinkAppCoreTests/ExperimentsTests.swift: let files = try XCTUnwrap(FileManager.default.enumerator(atPath: root.path), "没有 \(folder)/")
+Tests/CastLinkCoreTests/ReceiverInterleavingTests.swift: let files = try FileManager.default.contentsOfDirectory(atPath: module.path).filter {
+Tests/CastLinkPresentationTests/DiagnosticFieldNamesTests.swift: FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil))
+Tests/CastLinkPresentationTests/DiagnosticsClearingTests.swift: ((try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []).sorted()
+Tests/CastLinkPresentationTests/DiagnosticsClearingTests.swift: XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [], "一份不剩")
+Tests/CastLinkPresentationTests/DiagnosticsClearingTests.swift: let before = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+Tests/CastLinkPresentationTests/DiagnosticsClearingTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path), ["app.jsonl"],
+Tests/CastLinkPresentationTests/DiagnosticsClearingTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path), ["app.jsonl"], "还没满：没挪")
+Tests/CastLinkPresentationTests/DiagnosticsClearingTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(),
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path).count, 51)
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: let bytes = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: let bytes = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: let names = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: let names = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(),
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(),
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(),
+Tests/CastLinkPresentationTests/DiagnosticsTests.swift: try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(),
+Tests/FaultInjectionTests/CarLifeResourceSoakTests.swift: let fdEntries = try? FileManager.default.contentsOfDirectory(atPath: "/proc/self/fd")
+Tests/FaultInjectionTests/QuietPointTests.swift: FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+Tests/PosixNetworkingTests/PosixListenerResilienceTests.swift: let inUse = try FileManager.default.contentsOfDirectory(atPath: "/proc/self/fd").compactMap {
+Tests/PosixNetworkingTests/TransportContractTeethTests.swift: for name in try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()

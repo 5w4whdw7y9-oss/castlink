@@ -1,0 +1,18 @@
+源码：展示层拆成 CastLinkPresentation（Sources/Presentation）之后的那一版
+命令：Tools/appui-typecheck/run.sh user@<mac-host>
+
+Swift：Apple Swift version 5.7.2 (swiftlang-5.7.2.135.5 clang-1400.0.29.51)；SDK：macOS 13.1
+CastLinkPresentation 类型检查：退出码 0，0 个错误、0 个告警，用时 2 秒
+CastLinkAppUI 类型检查：退出码 0，0 个错误、0 个告警，用时 4 秒
+CastLinkApp 类型检查：退出码 0，0 个错误、0 个告警，用时 1 秒
+全部通过
+退出码：0
+
+拆开之后 CastLinkAppUI 是跨模块读展示层的：视图用到的展示层符号全是 public，第一次跑就没有报错。
+上一次（横放与 44pt 点按区域那次，拆分之前）：CastLinkAppUI 与 CastLinkApp 同样 0 错误 0 告警。
+
+这次起 AppCore 也要两处只在临时拷贝里做的改写才编得过 Swift 5.7：`AsyncStream.makeStream`（配旧写法）与
+`[weak self]` 进 `Task`（先拷进常量）。主干在 Linux 的 Swift 6 上照常编译，不受影响。
+没查到的：`#if os(iOS)` 里的系统广播按钮（ReplayKit 的 RPSystemBroadcastPickerView）。
+另：plutil -lint App/CastLinkApp/Info.plist 与两份 InfoPlist.strings 均为 OK（之后没改过）。
+资源目录（Assets.xcassets）要 actool，只有装了 Xcode 才有，没编过；其 Contents.json 只做了 JSON 语法检查。

@@ -1,0 +1,30 @@
+# 「握着锁进了并发运行时」的地方登记在这里：一行一处，「路径: 那一行代码」，不带行号。
+# 门禁（Tools/ci/gate.sh）拿 Tools/ci/audit-locks.py 现在数到的和这里对：
+#   多出来一处 → 门禁不过。持锁期间不得恢复续体、向流写入、取消或启动非结构化任务（避免与取消回调互锁），先改掉；
+#   真要留，逐条看过那把锁不会被取消回调拿到，在同一笔里把它登记进来——评审时看得到这个文件动了。
+#   少了一处 → 门禁照过，提醒把那一行从这里去掉。处数只降不升。
+# 别手改：python3 Tools/ci/audit-locks.py Sources Tests App --write-baseline Tools/ci/locks-baseline.txt
+Sources/Adapters/AppleNetworking/NWTransportFabric.swift: ticket.finish(failed: false)
+Sources/Adapters/AppleNetworking/NWTransportFabric.swift: ticket.finish(failed: true)
+Sources/CastLinkPorts/StateBroadcast.swift: continuation.finish()
+Sources/CastLinkPorts/StateBroadcast.swift: for subscriber in ending { subscriber.finish() }
+Sources/CastLinkPorts/StateBroadcast.swift: for target in targets { target.yield(next) }
+Sources/CastLinkPorts/StateBroadcast.swift: if let known { continuation.yield(known) }
+Sources/Simulation/FaultInjectingFabric.swift: Task { [self] in
+Sources/Simulation/FaultInjectingFabric.swift: case .data(let data): inbound.yield(data)
+Sources/Simulation/FaultInjectingFabric.swift: case .end: inbound.finish()
+Sources/Simulation/FaultInjectingFabric.swift: if !timerFired { parkTimer?.cancel() }
+Sources/Simulation/FaultInjectingFabric.swift: parkTimer?.cancel()
+Sources/Simulation/FaultInjectingFabric.swift: timers.forEach { $0.cancel() }
+Sources/Simulation/FaultInjectingFabric.swift: wire?.finish()
+Sources/Simulation/FaultInjectingFabric.swift: wire?.yield(.end)
+Sources/Simulation/FaultInjectingFabric.swift: wire?.yield(head.item)
+Sources/Simulation/InMemoryServiceDirectory.swift: continuation.yield(.appeared(instance))
+Sources/Sinks/BrowserReceiver/BrowserReceiverSink.swift: inputContinuation.yield(event)
+Sources/Sinks/CarLifeSink/CarLifeSinkDiscovery.swift: round = Task { [weak self] in await self?.sendRound() }
+Sources/Sinks/CarLifeSink/SharedDatagramPort.swift: let task = Task {
+Sources/Sinks/CarLifeSink/SharedDatagramPort.swift: pump = Task { [weak self] in
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: inputContinuation.yield(.touch(TouchEvent(phase: .cancelled, point: point, pointerID: slot)))
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: inputContinuation.yield(.touch(event))
+Tests/FaultInjectionTests/ScriptedCarPlayPhone.swift: ticker?.cancel()
+Tests/FaultInjectionTests/ScriptedCarPlayPhone.swift: ticker?.cancel()

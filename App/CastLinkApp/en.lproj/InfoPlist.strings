@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "CastLink uses the local network to find your car and send your screen to it.";
+"NSBluetoothAlwaysUsageDescription" = "CastLink uses Bluetooth to find your car and see what is needed to connect to it.";

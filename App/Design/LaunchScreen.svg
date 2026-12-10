@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" font-family="-apple-system, system-ui, sans-serif">
+  <!-- 启动画面（iPhone 15，393×852 pt）。照 HIG：启动画面要和第一屏几乎一样，不放标志和文字，它只是让 App 显得立刻打开了。
+       第一屏是投屏首页（insetGrouped 列表），背景是系统的分组背景色：浅色 #F2F2F7，深色 #000000。
+       Info.plist 的 UILaunchScreen 只设 UIColorName = LaunchBackground（资源目录里的颜色，两种外观各一个值）。
+       不加 UINavigationBar / UITabBar：首页的导航栏和标签栏在滚动边缘是透明的，启动画面里画成带底色的条反而会闪一下。 -->
+  <rect width="1000" height="1000" fill="#FFFFFF"/>
+  <g transform="translate(64 40)">
+    <rect x="-12" y="-12" width="417" height="876" rx="68" fill="#1C1C1E"/>
+    <rect width="393" height="852" rx="56" fill="#F2F2F7"/>
+    <rect x="134" y="11" width="125" height="37" rx="18.5" fill="#000000"/>
+    <text x="196.5" y="908" text-anchor="middle" font-size="22" font-weight="600" fill="#1C1C1E">浅色外观</text>
+    <text x="196.5" y="940" text-anchor="middle" font-size="18" fill="#6C6C70">LaunchBackground · #F2F2F7</text>
+  </g>
+  <g transform="translate(543 40)">
+    <rect x="-12" y="-12" width="417" height="876" rx="68" fill="#1C1C1E"/>
+    <rect width="393" height="852" rx="56" fill="#000000"/>
+    <rect x="134" y="11" width="125" height="37" rx="18.5" fill="#000000"/>
+    <text x="196.5" y="908" text-anchor="middle" font-size="22" font-weight="600" fill="#1C1C1E">深色外观</text>
+    <text x="196.5" y="940" text-anchor="middle" font-size="18" fill="#6C6C70">LaunchBackground · #000000</text>
+  </g>
+</svg>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>CastLink</string>
+	<key>CastLinkGitCommit</key>
+	<string>$(CASTLINK_GIT_COMMIT)</string>
+	<key>CastLinkBuildTime</key>
+	<string>$(CASTLINK_BUILD_TIME)</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>zh-Hans</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hans</string>
+		<string>en</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>CastLink 需要访问本地网络，以发现车机并传输画面。</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>CastLink 需要使用蓝牙，以发现车机并获取连接所需的信息。</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_EasyConn._tcp</string>
+		<string>_easyconn._tcp</string>
+		<string>_airplay._tcp</string> <!-- [裁:CarPlay同机] 车载界面那一块要广播这个服务类型；不声明的话系统不许，手机认不出我们 -->
+		<string>_carplay-ctrl._tcp</string> <!-- [裁:CarPlay同机] 仅用于被动浏览计数手机侧无线车载控制服务是否出现（不记名称/地址） -->
+	</array>
+	<key>UIBackgroundModes</key> <!-- [裁:CarPlay同机] 车载界面跑在 App 自己的进程里：投屏期间循环播静音，锁屏、离开 App 之后系统不挂起 App -->
+	<array> <!-- [裁:CarPlay同机] -->
+		<string>audio</string> <!-- [裁:CarPlay同机] -->
+	</array> <!-- [裁:CarPlay同机] -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+</dict>
+</plist>

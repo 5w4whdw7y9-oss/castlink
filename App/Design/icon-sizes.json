@@ -1,0 +1,116 @@
+{
+  "说明": "Xcode 14 起 App 图标只需一张 1024×1024（AppIcon.appiconset 里的单尺寸写法），下面这些尺寸由 Xcode 在编译时按它生成。列出来是为了核对小尺寸下还认得出，render.mjs 按 iPhone 那几项出预览图。深色与着色外观（iOS 18 起）同样各一张 1024。",
+  "master": {
+    "px": 1024,
+    "files": [
+      "AppIcon.png",
+      "AppIcon-Dark.png",
+      "AppIcon-Tinted.png"
+    ],
+    "source": [
+      "AppIcon.svg",
+      "AppIcon-Dark.svg",
+      "AppIcon-Tinted.svg"
+    ]
+  },
+  "derived": [
+    {
+      "idiom": "iphone",
+      "use": "主屏",
+      "pt": 60,
+      "scale": 3,
+      "px": 180
+    },
+    {
+      "idiom": "iphone",
+      "use": "主屏",
+      "pt": 60,
+      "scale": 2,
+      "px": 120
+    },
+    {
+      "idiom": "iphone",
+      "use": "聚焦",
+      "pt": 40,
+      "scale": 3,
+      "px": 120
+    },
+    {
+      "idiom": "iphone",
+      "use": "聚焦",
+      "pt": 40,
+      "scale": 2,
+      "px": 80
+    },
+    {
+      "idiom": "iphone",
+      "use": "设置",
+      "pt": 29,
+      "scale": 3,
+      "px": 87
+    },
+    {
+      "idiom": "iphone",
+      "use": "设置",
+      "pt": 29,
+      "scale": 2,
+      "px": 58
+    },
+    {
+      "idiom": "iphone",
+      "use": "通知",
+      "pt": 20,
+      "scale": 3,
+      "px": 60
+    },
+    {
+      "idiom": "iphone",
+      "use": "通知",
+      "pt": 20,
+      "scale": 2,
+      "px": 40
+    },
+    {
+      "idiom": "ipad",
+      "use": "主屏（iPad Pro）",
+      "pt": 83.5,
+      "scale": 2,
+      "px": 167
+    },
+    {
+      "idiom": "ipad",
+      "use": "主屏",
+      "pt": 76,
+      "scale": 2,
+      "px": 152
+    },
+    {
+      "idiom": "ipad",
+      "use": "聚焦",
+      "pt": 40,
+      "scale": 2,
+      "px": 80
+    },
+    {
+      "idiom": "ipad",
+      "use": "设置",
+      "pt": 29,
+      "scale": 2,
+      "px": 58
+    },
+    {
+      "idiom": "ipad",
+      "use": "通知",
+      "pt": 20,
+      "scale": 2,
+      "px": 40
+    },
+    {
+      "idiom": "ios-marketing",
+      "use": "App Store",
+      "pt": 1024,
+      "scale": 1,
+      "px": 1024
+    }
+  ]
+}

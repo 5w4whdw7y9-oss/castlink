@@ -1,0 +1,16 @@
+# 扫目录读源码文字的用例：哪个测试包、扫哪个目录。
+#
+# 门禁的「改到哪测到哪」按依赖关系算受影响的测试包（Tools/ci/affected.py）。读源码文字来核对的用例不在依赖
+# 关系里。点名读某个文件的，脚本自己认得出（测试包的代码里提到那个文件名就算）；把一个目录下的源文件都读
+# 一遍的认不出，登记在这里：那个目录下有文件改了，这个测试包就算受影响。
+#
+# 一行一处，三段用制表符隔开：测试包、目录（相对仓库根）、哪份用例读它做什么。
+# 新写一处列目录的用例（enumerator / contentsOfDirectory / subpaths…）门禁会拦下来问（Tools/ci/registered.py
+# 的 dir-scans）：列的是仓库里的源码目录，就在这里加一行；列的是临时目录、系统目录，不用加。
+FaultInjectionTests	Sources	QuietPointTests：产品和仿真的代码里不留数不到的 Task.yield()
+CastLinkAppCoreTests	Sources	ExperimentsTests：实验开关表里的每一项都有地方读它；CarDataCleanupHardeningTests：键值键名都在白名单前缀下
+CastLinkAppCoreTests	App	ExperimentsTests：同上，组合根在这里；CarDataCleanupHardeningTests：同上
+CastLinkCoreTests	Sources/MediaSources/CarPlayLoopback	ReceiverInterleavingTests：枚举里的每一处都接在接收端的代码里
+CastLinkPresentationTests	Sources	DiagnosticFieldNamesTests：写进记录的字段名不撞上会被当成口令遮掉的名字
+CastLinkPresentationTests	App	DiagnosticFieldNamesTests：同上
+PosixNetworkingTests	Tests/AppleAdapterTests	TransportContractTeethTests：只在苹果平台上跑的用例连自己刚开的监听口都经契约里那个入口

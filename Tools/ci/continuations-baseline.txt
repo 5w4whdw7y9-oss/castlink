@@ -1,0 +1,112 @@
+# 裸续体（withCheckedContinuation、withUnsafeContinuation 和会抛错的那两种）登记在这里：一行一处，
+# 「路径: 那一行代码」，不带行号。门禁（Tools/ci/gate.sh → Tools/ci/registered.py）拿现在数到的和这里对：
+#   多出来一处 → 门禁不过。续体是「等一件要别人来叫醒的事」：没人来恢复，等它的任务就永远停在那儿——没有线程
+#   卡在锁上，没有任务在跑，线程栈看不出停在哪。查到的那一次：虚拟车机丢了一个回包，等回包的续体没人恢复，
+#   用例停在车机「回到前台」上，门禁里的测试进程不动了半小时（当时没有落点）；更早一次是一条网络用例的测试进程
+#   挂了两个小时。新写一处，在同一笔里登记进来，评审时照两句审：
+#   ① 每一条路都有人恢复它吗——对端关了、所在任务被取消了（要 withTaskCancellationHandler 的地方有没有）、
+#      这一头收尾了、登记和恢复抢在一起时（先恢复、后登记）；
+#   ② 恢复不了的时候它有没有时限。没有时限的（仿真件照真车写的同步读、台子里等对端的一步），卡住时现场里说不说得
+#      出在等什么：用 StallWatch.shared.beginWaiting("谁在等谁的什么") / endWaiting 包裹，卡住超时时由测试进程
+#      打印当前等待点与现场。产品代码里没有时限的续体另要有人说清为什么等得到。
+#   少了一处 → 门禁照过，提醒把那一行从这里去掉。处数只降不升。
+# 写这份登记时老的这些是原样收进来的，没有逐处照上面两句审过；各处的主人动到时顺手看一眼。
+# 别手改：python3 Tools/ci/registered.py --write continuations
+Sources/Adapters/AppleMedia/VTVideoEncoder.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/Adapters/AppleNetworking/AcceptQueue.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Connection?, Never>) in
+Sources/Adapters/AppleNetworking/DNSSDServiceDiscovery.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/Adapters/AppleNetworking/DNSSDServiceDiscovery.swift: try await withCheckedThrowingContinuation {
+Sources/Adapters/AppleNetworking/DNSSDServiceDiscovery.swift: try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+Sources/Adapters/AppleNetworking/NWTransportFabric.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Sources/Adapters/AppleNetworking/NWTransportFabric.swift: try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+Sources/Adapters/AppleNetworking/NWTransportFabric.swift: try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+Sources/Adapters/PosixNetworking/AcceptQueue.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Connection?, Never>) in
+Sources/Adapters/PosixNetworking/PosixDatagramFabric.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/Adapters/PosixNetworking/PosixTransportFabric.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Sources/Adapters/PosixNetworking/PosixTransportFabric.swift: try await withCheckedThrowingContinuation {
+Sources/Adapters/PosixNetworking/PosixTransportFabric.swift: try await withCheckedThrowingContinuation { (waiter: CheckedContinuation<Void, Error>) in
+Sources/Adapters/SystemRuntime/DarwinNotificationSignal.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void?, Never>) in
+Sources/AppCore/CastDayNight.swift: await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+Sources/AppCore/PreviewTap.swift: await withCheckedContinuation { (waiter: CheckedContinuation<PreviewEvent?, Never>) in
+Sources/CastLinkCore/ClockSleep.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/CastLinkCore/OneShotSignal.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Bool, Never>) in
+Sources/CastLinkCore/SessionCoordinator.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/CastLinkCore/SessionCoordinator.swift: await withCheckedContinuation { (continuation: Waiter) in
+Sources/Experimental/CarPlaySameDeviceApple/ImportedIdentity/AccessoryIdentityImporter.swift: await withCheckedContinuation { (continuation: CheckedContinuation<ReadBatch?, Never>) in
+Sources/Experimental/CarPlaySameDeviceApple/WiFiRouteProbe.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Report, Never>) in
+Sources/PortContracts/ContractSupport.swift: await withCheckedContinuation { continuation in
+Sources/PortContracts/TransportContract.swift: let ended: [Bool] = await withCheckedContinuation { done in
+Sources/PortContracts/TransportContract.swift: let failedAfter: Double? = await withCheckedContinuation { done in
+Sources/Presentation/OrderedActions.swift: await withCheckedContinuation { continuation in
+Sources/Simulation/AcceptBacklog.swift: await withCheckedContinuation { (taker: Taker) in
+Sources/Simulation/VirtualCarPlayPhone.swift: let delivered = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+Sources/Simulation/VirtualClock.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+Sources/Simulation/VirtualEasyConnCar.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/Simulation/VirtualEasyConnCar.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Sources/Simulation/VirtualEasyConnCar.swift: await withCheckedContinuation { waiters.append((ticket, $0)) }
+Sources/Simulation/VirtualEasyConnCar.swift: await withCheckedContinuation { writers.append($0) }
+Sources/Simulation/VirtualEasyConnCar.swift: return await withCheckedContinuation { waiter = $0 }
+Sources/Simulation/WebSocketClientChannel.swift: try await withCheckedThrowingContinuation { (ready: CheckedContinuation<Void, Error>) in
+Sources/Sinks/BrowserReceiver/BrowserChannel.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/Sinks/BrowserReceiver/BrowserChannel.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Sources/Sinks/BrowserReceiver/BrowserReceiverSink.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Sources/Sinks/CarLifeSink/CarLifeSinkSession.swift: try await withCheckedThrowingContinuation { continuation in
+Sources/Sinks/EasyConnSink/AudioSender.swift: await withCheckedContinuation { pausing.append($0) }
+Sources/Sinks/EasyConnSink/EasyConnProbing.swift: await withCheckedContinuation { (continuation: CheckedContinuation<ReceiverScanOutcome, Never>) in
+Sources/Sinks/EasyConnSink/EasyConnReverseSink.swift: try await withCheckedThrowingContinuation { continuation in
+Sources/Tools/CastLinkPreview/EasyConnBenchCommand.swift: await withCheckedContinuation { continuation in
+Tests/BrowserReceiverTests/ReviewTestSupport.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/AnEveningScenarioTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/AnEveningScenarioTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/CastControllerPreviewTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+Tests/CastLinkAppCoreTests/CastControllerPreviewTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/CastControllerReceiverReturnTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/EarlyEndingQuestionsTests.swift: await withCheckedContinuation { continuation in
+Tests/CastLinkAppCoreTests/EarlySourceTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<MediaFrame?, Never>) in
+Tests/CastLinkAppCoreTests/EarlySourceTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/EarlySourceTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/HeldSink.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/HeldSink.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/RecastOrderingTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkAppCoreTests/TestScreenSource.swift: await withCheckedContinuation { continuation in
+Tests/CastLinkAppCoreTests/TestWaiting.swift: await withCheckedContinuation { (continuation: CheckedContinuation<TimedOutcome<T>, Never>) in
+Tests/CastLinkCoreTests/AudioSenderTests.swift: await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/BrowserHTTPListenerTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/BrowserListenerShutdownTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/BrowserViewerSilenceTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/CarLifeChannelWriterTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/CarLifeDiscoveryRunTests.swift: try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+Tests/CastLinkCoreTests/EasyConnAudioCushionTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/EasyConnPromptEndTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/EventBoxTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/FrameFeedTests.swift: await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in }
+Tests/CastLinkCoreTests/FrameFeedTests.swift: await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in }
+Tests/CastLinkCoreTests/InputInjectorTests.swift: await withUnsafeContinuation { (continuation: UnsafeContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/MediaChannelOrderingTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/PullQueueTests.swift: await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/SessionCoordinatorAudioTests.swift: await withCheckedContinuation { continuation in
+Tests/CastLinkCoreTests/SessionCoordinatorFormatTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/SessionCoordinatorMicrophoneTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/SessionCoordinatorMicrophoneTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/SessionCoordinatorMicrophoneTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/SessionCoordinatorResilienceTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/SessionCoordinatorResilienceTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/SessionCoordinatorResilienceTests.swift: await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/StallWatchTests.swift: await withCheckedContinuation { (never: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/TestWaiting.swift: await withCheckedContinuation { (continuation: CheckedContinuation<TimedOutcome<T>, Never>) in
+Tests/CastLinkCoreTests/TestWaitingTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/CastLinkCoreTests/VirtualEasyConnCarRequestOrderTests.swift: await withCheckedContinuation { waiting in lock.withLock { held = waiting } }
+Tests/FaultInjectionTests/CarPlayEarlyStartThroughControllerTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/FaultInjectionTests/FaultInjectingFabricTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+Tests/FaultInjectionTests/QuietPoint.swift: return await withCheckedContinuation { (continuation: CheckedContinuation<Rest, Never>) in
+Tests/FaultInjectionTests/QuietPointTests.swift: await withCheckedContinuation { parked.park($0) }
+Tests/FaultInjectionTests/QuietPointTests.swift: await withCheckedContinuation { shelved.park($0) }
+Tests/FaultInjectionTests/ScenarioSupport.swift: await withCheckedContinuation { (continuation: Taker) in
+Tests/FaultInjectionTests/ScenarioSupport.swift: await withUnsafeContinuation { (stuck: UnsafeContinuation<Void, Never>) in
+Tests/FaultInjectionTests/ScriptedCarPlayPhone.swift: await withCheckedContinuation { continuation in
+Tests/FaultInjectionTests/StopNeverHangsTests.swift: await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in }
+Tests/FaultInjectionTests/TestWaiting.swift: await withCheckedContinuation { (continuation: CheckedContinuation<TimedOutcome<T>, Never>) in
+Tests/PortContractTests/TestWaiting.swift: await withCheckedContinuation { (continuation: CheckedContinuation<TimedOutcome<T>, Never>) in
+Tests/PosixNetworkingTests/PosixTransportTests.swift: await withCheckedContinuation { (continuation: CheckedContinuation<Result<T, any Error>?, Never>) in
+Tests/PosixNetworkingTests/PosixTransportTests.swift: await withCheckedContinuation { (done: CheckedContinuation<Double, Never>) in
+Tests/PosixNetworkingTests/TransportContractTeethTests.swift: await withCheckedContinuation { continuation in

@@ -1,0 +1,208 @@
+{
+  "exportedAt" : "2027-01-15T08:01:00.000Z",
+  "format" : "castlink-diagnostics",
+  "info" : {
+    "app" : "0.1.0 (1)",
+    "device" : "iPhone15,2",
+    "language" : "zh-Hans",
+    "system" : "iOS 26.1",
+    "timeZone" : "Asia/Shanghai"
+  },
+  "records" : [
+    {
+      "info" : {
+        "app" : "0.1.0 (1)",
+        "device" : "iPhone15,2",
+        "language" : "zh-Hans",
+        "system" : "iOS 26.1",
+        "timeZone" : "Asia/Shanghai"
+      },
+      "kind" : "launched",
+      "process" : "app",
+      "time" : "2027-01-15T08:00:00.000Z"
+    },
+    {
+      "addresses" : [
+        "172.20.10.1 bridge100"
+      ],
+      "kind" : "addresses",
+      "process" : "app",
+      "time" : "2027-01-15T08:00:00.100Z"
+    },
+    {
+      "kind" : "settings",
+      "process" : "app",
+      "settings" : {
+        "maxFrameRate" : 30,
+        "resolution" : "automatic"
+      },
+      "time" : "2027-01-15T08:00:00.200Z"
+    },
+    {
+      "kind" : "source",
+      "process" : "app",
+      "source" : "carplay.same-device",
+      "time" : "2027-01-15T08:00:00.300Z"
+    },
+    {
+      "kind" : "receivers",
+      "process" : "app",
+      "receivers" : [
+        {
+          "id" : "192.168.43.77:10930",
+          "identity" : "sha256:ca8c4161",
+          "lastUsed" : true,
+          "name" : "我的车",
+          "sink" : "easyconn.reverse"
+        }
+      ],
+      "time" : "2027-01-15T08:00:00.400Z"
+    },
+    {
+      "kind" : "sessionStarted",
+      "process" : "app",
+      "session" : {
+        "launch" : "inApp",
+        "peer" : {
+          "id" : "192.168.43.77:10930",
+          "identity" : "sha256:ca8c4161",
+          "name" : "我的车",
+          "sink" : "easyconn.reverse"
+        },
+        "source" : "carplay.same-device"
+      },
+      "time" : "2027-01-15T08:00:00.500Z"
+    },
+    {
+      "kind" : "background",
+      "process" : "app",
+      "time" : "2027-01-15T08:00:00.600Z"
+    },
+    {
+      "kind" : "phase",
+      "phase" : {
+        "name" : "connecting",
+        "reconnects" : 0
+      },
+      "process" : "app",
+      "time" : "2027-01-15T08:00:00.700Z"
+    },
+    {
+      "kind" : "phase",
+      "phase" : {
+        "audio" : "off:sourceHasNone",
+        "format" : "1904x672@30 h264",
+        "name" : "streaming",
+        "reconnects" : 0
+      },
+      "process" : "app",
+      "time" : "2027-01-15T08:00:00.800Z"
+    },
+    {
+      "kind" : "note",
+      "note" : {
+        "fields" : [
+          {
+            "name" : "codec",
+            "value" : "h264"
+          },
+          {
+            "name" : "size",
+            "value" : "1904x672"
+          }
+        ],
+        "topic" : "encoder.open"
+      },
+      "process" : "app",
+      "time" : "2027-01-15T08:00:00.900Z"
+    },
+    {
+      "kind" : "throughput",
+      "process" : "app",
+      "throughput" : {
+        "bps" : 4130000,
+        "fps" : 29.5,
+        "frames" : 295,
+        "keyframes" : 1
+      },
+      "time" : "2027-01-15T08:00:01.000Z"
+    },
+    {
+      "kind" : "throughput",
+      "process" : "app",
+      "throughput" : {
+        "bps" : 4200000,
+        "fps" : 30,
+        "frames" : 300,
+        "keyframes" : 1
+      },
+      "time" : "2027-01-15T08:00:01.100Z"
+    },
+    {
+      "kind" : "throughput",
+      "process" : "app",
+      "throughput" : {
+        "bps" : 1680000,
+        "fps" : 12,
+        "frames" : 120,
+        "keyframes" : 1
+      },
+      "time" : "2027-01-15T08:00:01.200Z"
+    },
+    {
+      "kind" : "throughput",
+      "process" : "app",
+      "throughput" : {
+        "bps" : 70000,
+        "fps" : 0.5,
+        "frames" : 5,
+        "keyframes" : 1
+      },
+      "time" : "2027-01-15T08:00:01.300Z"
+    },
+    {
+      "kind" : "phase",
+      "phase" : {
+        "attempt" : 1,
+        "cause" : {
+          "detail" : "refused",
+          "reason" : "receiverUnreachable",
+          "stage" : "media"
+        },
+        "name" : "reconnecting",
+        "reconnects" : 0
+      },
+      "process" : "app",
+      "time" : "2027-01-15T08:00:01.400Z"
+    },
+    {
+      "issues" : {
+        "easyconn.reverse" : "unavailable: dns-sd stopped"
+      },
+      "kind" : "issues",
+      "process" : "app",
+      "time" : "2027-01-15T08:00:01.500Z"
+    },
+    {
+      "ending" : {
+        "cause" : "failed",
+        "failure" : {
+          "detail" : "refused",
+          "reason" : "receiverUnreachable",
+          "stage" : "media"
+        },
+        "peer" : {
+          "id" : "192.168.43.77:10930",
+          "identity" : "sha256:ca8c4161",
+          "name" : "我的车",
+          "sink" : "easyconn.reverse"
+        },
+        "source" : "carplay.same-device"
+      },
+      "kind" : "sessionEnded",
+      "process" : "app",
+      "time" : "2027-01-15T08:00:01.600Z"
+    }
+  ],
+  "version" : 1
+}

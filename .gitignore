@@ -1,0 +1,41 @@
+# Xcode / Swift
+build/
+.build/
+DerivedData/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+.swiftpm/
+
+# 原型渲染产物（可随时重新生成）
+mockups/preview-*.png
+
+# macOS
+.DS_Store
+
+# 凭据 —— 绝不入库
+*.p12
+*.p8
+*.p7b
+*.cer
+*.x963
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+secrets/
+IdentityImport/
+.mfi-cert/
+
+# 日志 / 抓包
+*.pcap
+*.pcapng
+logs/
+
+# Python 字节码缓存（Tools 下的脚本跑过就会生成）
+__pycache__/
+
+# 签名用的本地设置（团队标识、包名前缀），模板是 App/Signing.local.xcconfig.template
+App/Signing.local.xcconfig
+# Xcode 打开工程时生成的工作区（依赖版本由 Tools/xcode/build-ios.sh 从根目录的 Package.resolved 拷过去）
+App/CastLink.xcodeproj/project.xcworkspace/

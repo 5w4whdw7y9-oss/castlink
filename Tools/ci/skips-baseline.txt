@@ -1,0 +1,30 @@
+# 用例里会跳过的地方（throw XCTSkip(…)、try XCTSkipIf(…)、try XCTSkipUnless(…)）登记在这里：一行一处，
+# 「路径: 那一行代码」，不带行号。门禁（Tools/ci/gate.sh → Tools/ci/registered.py）拿现在数到的和这里对：
+#   多出来一处 → 门禁不过。跳过的用例门禁照样算 0 败，所以「该有的东西没有」不能写成跳过：参考数据读不到、口子
+#   起不来、设施装不上，都要失败（抛一个自己的错，或者 XCTFail）。这种写法查出过几回：头一回 7 处
+#   （接收端信息 4 处、网络取消 3 处——东西改没了用例全变成「跳过」）；后来又两处（接收端信息里后来新写的一条
+#   又用了 XCTSkip；QuietPoint 在 Linux 上装不上时它的自检只显示跳过，用它的 6 个类会悄悄退回猜的那条路）。
+#   只有「这台机器上本来就做不了」才跳过：没有配件身份、没有非回环地址、条款在这台机器上验不了、只在别的平台
+#   上有。这样的在同一笔里登记进来，评审时看得到这个文件动了，照两句审——① 跳过的条件是不是只在「做不了」时
+#   成立（脚本自己坏了、数据没了会不会也落进来）；② 在门禁的机器上本该做得了的，有没有另一条在那里一定跑的用例
+#   看着（比如 QuietPointTests.testItInstallsWhereverItShould）。
+#   少了一处 → 门禁照过，提醒把那一行从这里去掉。处数只降不升。
+# 门禁每一遍真跳过了哪几条，结果里逐条列着（「跳过：<用例>」，Tools/ci/gate_summary.py）。
+# 写这份登记时老的这些是原样收进来的，没有逐处照上面两句审过；各处的主人动到时顺手看一眼。
+# 别手改：python3 Tools/ci/registered.py --write skips
+Tests/AppleAdapterTests/ContractRunning.swift: throw XCTSkip(error.description)
+Tests/AppleAdapterTests/DNSSDServiceDiscoveryContractTests.swift: throw XCTSkip("本机范围内系统不通知 TXT 变更；这一条要在局域网上验")
+Tests/AppleAdapterTests/NWConnectivityMonitorTests.swift: throw XCTSkip("真机有蜂窝网卡")
+Tests/AppleAdapterTests/NWConnectivityMonitorTests.swift: try XCTSkipIf(SystemLocalAddresses().currentAddresses().isEmpty, "本机没有非回环的 IPv4 地址")
+Tests/AppleAdapterTests/NWLocalLinkMonitorTests.swift: try XCTSkipUnless(machineHasALocalNetwork, "本机没有连着本地网络")
+Tests/AppleAdapterTests/NWRouteHintTests.swift: throw XCTSkip("真机有蜂窝网卡")
+Tests/AppleAdapterTests/SilenceLoopPlayerTests.swift: throw XCTSkip("真去播的那一条，带 CASTLINK_PLAY_SILENCE=1 才跑")
+Tests/CableHostTests/RealMuxServiceTests.swift: throw XCTSkip("这台机器上没有复用服务（\(Usbmux.defaultSocketPath)）")
+Tests/CarPlaySameDeviceAppleTests/AppPackagingTests.swift: try XCTSkipIf(status != 0, "这台机器上没有 bash 或 openssl，造不出假身份")
+Tests/CarPlaySameDeviceAppleTests/AppleCarPlaySameDeviceTests.swift: throw XCTSkip("没有配件身份（\(directory)）——在放了 MFi 证书的 Mac 上才跑")
+Tests/CarPlaySameDeviceAppleTests/CarPlayAudioDecoderTests.swift: throw XCTSkip("这台机器上没有这种格式（\(formatID)）的编码器，造不出测试数据")
+Tests/CarPlaySameDeviceAppleTests/KeychainCarPlayAuthSignerTests.swift: throw XCTSkip("没有配件身份（\(directory)）——在放了 MFi 证书的 Mac 上才跑")
+Tests/FaultInjectionTests/QuietPointTests.swift: throw XCTSkip(
+Tests/PosixNetworkingTests/PosixTransportContractTests.swift: throw XCTSkip(error.description)
+Tests/PosixNetworkingTests/TransportContractTeethTests.swift: try XCTSkipIf(PosixTransportFabric.localIPv4Addresses().isEmpty, "本机没有非回环的 IPv4 地址")
+Tests/PosixNetworkingTests/TransportContractTeethTests.swift: try XCTSkipIf(PosixTransportFabric.localIPv4Addresses().isEmpty, "本机没有非回环的 IPv4 地址")

@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "CastLink 需要访问本地网络，以发现车机并传输画面。";
+"NSBluetoothAlwaysUsageDescription" = "CastLink 需要使用蓝牙，以发现车机并获取连接所需的信息。";

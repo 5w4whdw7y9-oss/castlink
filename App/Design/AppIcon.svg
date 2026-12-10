@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- 方形、不透明、不带圆角：iOS 自己套圆角遮罩。车机的宽屏上映着手机，上方是无线投送的波纹，下方一道仪表台。 -->
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2D9CFF"/>
+      <stop offset="1" stop-color="#0050D6"/>
+    </linearGradient>
+    <linearGradient id="display" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE8FF"/>
+    </linearGradient>
+    <linearGradient id="phone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2D9CFF"/>
+      <stop offset="1" stop-color="#0050D6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#background)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="44">
+    <path d="M442.7 400 A80 80 0 0 1 581.3 400"/>
+    <path d="M373.4 360 A160 160 0 0 1 650.6 360" stroke-opacity="0.8"/>
+    <path d="M304.2 320 A240 240 0 0 1 719.8 320" stroke-opacity="0.6"/>
+  </g>
+  <rect x="176" y="452" width="672" height="296" rx="64" fill="url(#display)"/>
+  <rect x="456" y="496" width="112" height="208" rx="26" fill="url(#phone)"/>
+  <path d="M136 860 Q512 772 888 860" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="40" stroke-linecap="round"/>
+</svg>

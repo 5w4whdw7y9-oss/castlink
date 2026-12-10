@@ -1,0 +1,13 @@
+# 能整块裁掉的实验性模块各自占的目录。一行「记号 路径」；用法和记号的写法见 Tools/ci/check-removable.py。
+# 别人也在用的文件（Package.swift、组合根……）里属于它的行不登记在这里，在那一行用注释里的记号标出来。
+
+# 数据线
+数据线 Sources/Tools/CableHost
+数据线 Tests/CableHostTests
+
+# 实验性本机 CarPlay 内容源
+CarPlay同机 Sources/Experimental/CarPlaySameDevice
+CarPlay同机 Sources/Experimental/CarPlaySameDeviceApple
+CarPlay同机 Sources/Experimental/CoreAccessoriesBridge
+CarPlay同机 Tests/CarPlaySameDeviceTests
+CarPlay同机 Tests/CarPlaySameDeviceAppleTests

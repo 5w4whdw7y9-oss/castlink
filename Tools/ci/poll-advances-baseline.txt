@@ -1,0 +1,12 @@
+# 用例在 waitUntil 的条件里拨钟的地方（闭包里写着 ….advance(by: …)：看一眼拨一拍）登记在这里：一行一处，
+# 「路径: 那一行代码」，不带行号。门禁（Tools/ci/gate.sh → Tools/ci/registered.py）拿现在数到的和这里对：
+#   多出来一处 → 门禁不过。新用例不这么写：钟走多远取决于机器忙不忙——waitUntil 平常 5 毫秒看一眼，每眼拨
+#   250 毫秒就是比真时间快 50 倍，条件晚成立 120 毫秒钟已经过了 6 秒；快的等待（CASTLINK_FAST_WAIT=1）头 16 眼
+#   不睡，起手就是 16 拍。被测的东西里别的定时器（判活、重连、补发……）跟着到点，用例看到的就不是它要看的
+#   那件事了（CarPlayDayNightThroughControllerTests：拨过了亿连判活的 6 秒，接收端重建画面口，快等、
+#   4 路挤着 1200 遍红 3 遍）。知道要走多久的：先拨够、再等。要边等边拨的：封顶——
+#   let steps = clock.steps(of: .milliseconds(100), upTo: .milliseconds(1_200))，条件里写 steps.next()。
+#   真要留的（每拨一拍之前先等各方停下来的那一种，像 EasyConnLateCloseTests），在同一笔里登记进来。
+#   少了一处 → 门禁照过，提醒把那一行从这里去掉。处数只降不升；老的这些动到那个文件时顺手换掉
+#   （接着真的协议栈、里面有判活定时器的台子先换）。
+# 别手改：python3 Tools/ci/registered.py --write poll-advances

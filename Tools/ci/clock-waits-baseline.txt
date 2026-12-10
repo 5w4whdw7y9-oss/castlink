@@ -1,0 +1,64 @@
+# 用例里拿「钟上有没有一只还剩某个时长的闹钟」当条件的地方（pendingDelays.contains(…)、pendingDelays == …）登记在
+# 这里：一行一处，「路径: 那一行代码」，不带行号。门禁（Tools/ci/gate.sh → Tools/ci/registered.py）拿现在数到的和
+# 这里对：
+#   多出来一处 → 门禁不过。新用例不这么写：钟上碰巧有一只别人挂的、还剩这么久的闹钟也会让条件成立（夜里
+#   五次偶发红都是这一类）。等「我这一步之后新挂的那一只」——VirtualClock.newTimer(since:lasting:) /
+#   advance(by:thenAwaitTimer:)，记号用 scheduledCount。真要留的（带着 scheduledCount 守着的、只是断言不是等的），
+#   在同一笔里登记进来，评审时看得到这个文件动了。
+#   少了一处 → 门禁照过，提醒把那一行从这里去掉。处数只降不升；老的这些动到那个文件时顺手换掉。
+# 别手改：python3 Tools/ci/registered.py --write clock-waits
+Tests/CarPlaySameDeviceTests/CarPlaySameDeviceFullChainTests.swift: clock.scheduledCount > 0 && clock.pendingDelays.contains(.seconds(3))
+Tests/CarPlaySameDeviceTests/CarPlayUDPAudioAndTimingTests.swift: && clock.pendingDelays.contains(.milliseconds(600))
+Tests/CarPlaySameDeviceTests/CarPlayUDPAudioAndTimingTests.swift: clock.scheduledCount > beforeCap && clock.pendingDelays.contains(.seconds(1))
+Tests/CarPlaySameDeviceTests/CarPlayUDPAudioAndTimingTests.swift: clock.scheduledCount > beforeLoss && clock.pendingDelays.contains(.milliseconds(300))
+Tests/CarPlaySameDeviceTests/CarPlayUDPAudioAndTimingTests.swift: clock.scheduledCount > expected && clock.pendingDelays.contains(delay)
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: && clock.pendingDelays.contains(.milliseconds(100))
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: && clock.pendingDelays.contains(.seconds(1))
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: && clock.pendingDelays.contains(.seconds(3))
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: XCTAssertFalse(clock.pendingDelays.contains(.seconds(15)))
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: clock.scheduledCount > 0 && clock.pendingDelays.contains(.milliseconds(100))
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: clock.scheduledCount > 0 && clock.pendingDelays.contains(.seconds(15))
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: isReconnecting.get() && clock.pendingDelays.contains(.milliseconds(200))
+Tests/CarPlaySameDeviceTests/IAP2AccessorySessionTests.swift: isReconnecting.get() && clock.pendingDelays.contains(.milliseconds(200))
+Tests/CastLinkAppCoreTests/CastControllerPreviewTests.swift: XCTAssertTrue(clock.pendingDelays.contains(CastController.previewStallAskInterval))
+Tests/CastLinkAppCoreTests/CastControllerPreviewTests.swift: rig.world.clock.pendingDelays.contains(CastController.previewStallLimit),
+Tests/CastLinkAppCoreTests/CastControllerPreviewTests.swift: rig.world.clock.pendingDelays.contains(CastController.previewStallLimit), "挂着的就是那只 3 秒的闹钟")
+Tests/CastLinkAppCoreTests/TestPictureSourceTests.swift: rig.frames.count == 1 && rig.clock.pendingDelays == [frameInterval]
+Tests/CastLinkAppCoreTests/TestPictureSourceTests.swift: rig.frames.count == 2 && rig.clock.pendingDelays == [frameInterval]
+Tests/CastLinkAppCoreTests/TestPictureSourceTests.swift: rig.log.asked.count == 2 && rig.clock.pendingDelays == [frameInterval]
+Tests/CastLinkAppCoreTests/TestPictureSourceTests.swift: try await waitUntil("第一帧") { rig.frames.count == 1 && rig.clock.pendingDelays == [frameInterval] }
+Tests/CastLinkAppCoreTests/TestPictureSourceTests.swift: try await waitUntil("第一帧") { rig.frames.count == 1 && rig.clock.pendingDelays == [frameInterval] }
+Tests/CastLinkAppCoreTests/TestPictureSourceTests.swift: try await waitUntil("第一帧") { rig.frames.count == 1 && rig.clock.pendingDelays == [frameInterval] }
+Tests/CastLinkAppCoreTests/TestPictureSourceTests.swift: try await waitUntil("第二帧") { rig.frames.count == 2 && rig.clock.pendingDelays == [frameInterval] }
+Tests/CastLinkCoreTests/BrowserHTTPListenerTests.swift: clock.pendingDelays == [.seconds(10)]
+Tests/CastLinkCoreTests/BrowserViewerSilenceTests.swift: clock.pendingDelays == [.seconds(10)]
+Tests/CastLinkCoreTests/BrowserViewerSilenceTests.swift: try await waitUntil("闹钟挂上了") { clock.pendingDelays == [.seconds(10)] }
+Tests/CastLinkCoreTests/CarPlayRelaySourceTests.swift: XCTAssertFalse(clock.pendingDelays.contains(.seconds(7)), "旧的那一出收了：它那个钟点撤掉了")
+Tests/CastLinkCoreTests/ClockDeadlineTests.swift: try await waitUntil("时限挂上", timeoutSeconds: 10) { clock.pendingDelays == [limit] }
+Tests/CastLinkCoreTests/EasyConnCallbackGateTests.swift: clock.pendingDelays == [.milliseconds(400), .milliseconds(500)]
+Tests/CastLinkCoreTests/EasyConnCallbackGateTests.swift: clock.pendingDelays == [.milliseconds(400), .milliseconds(500)]
+Tests/CastLinkCoreTests/EasyConnConnectFailureTests.swift: fabric.connectAttempts == attempt && clock.pendingDelays == [.milliseconds(millis)]
+Tests/CastLinkCoreTests/EasyConnConnectResourceTests.swift: clock.pendingDelays == [.milliseconds(400), .milliseconds(500)]
+Tests/CastLinkCoreTests/EasyConnConnectResourceTests.swift: clock.scheduledCount > timers && clock.pendingDelays.contains(.milliseconds(200))
+Tests/CastLinkCoreTests/EasyConnConnectResourceTests.swift: clock.scheduledCount > timers && clock.pendingDelays.contains(.seconds(1))
+Tests/CastLinkCoreTests/EasyConnConnectResourceTests.swift: try await waitUntil(what, timeoutSeconds: 10) { clock.pendingDelays == expected }
+Tests/CastLinkCoreTests/EasyConnHandshakeProgressTests.swift: try await waitUntil("宿停在等下一步", timeoutSeconds: 10) { clock.pendingDelays == expected }
+Tests/CastLinkCoreTests/EasyConnInviteRouteTests.swift: fabric.routes == routes && clock.pendingDelays == expected
+Tests/CastLinkCoreTests/EasyConnProbingTests.swift: try await waitUntil(what, timeoutSeconds: 10) { clock.pendingDelays == expected }
+Tests/CastLinkCoreTests/EasyConnReinviteTests.swift: clock.pendingDelays == [.milliseconds(500), EasyConnReverseSink.defaultHandshakeLimit]
+Tests/CastLinkCoreTests/EasyConnReverseEdgeTests.swift: clock.pendingDelays == expected
+Tests/CastLinkCoreTests/EasyConnReverseEdgeTests.swift: try await waitUntil("会话开始等车机把控制口连回来") { clock.pendingDelays == [notice] }
+Tests/CastLinkCoreTests/EasyConnReverseEdgeTests.swift: try await waitUntil("过了告知的时刻，接着等到满时限") { clock.pendingDelays == [rest] }
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: clock.pendingDelays == [.milliseconds(600)]
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: clock.pendingDelays == [.milliseconds(700)]
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: clock.pendingDelays == [.seconds(2)]
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: clock.pendingDelays == [.seconds(2)]
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: try await waitUntil("挂着等满一秒的那一个") { clock.pendingDelays == [.milliseconds(700)] }
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: try await waitUntil("挂着等满一秒的那一个") { clock.pendingDelays == [.milliseconds(700)] }
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: try await waitUntil("挂着等满一秒的那一个") { waiting.pendingDelays == [.milliseconds(700)] }
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: try await waitUntil("接着追：下一次在一秒之后") { clock.pendingDelays == [.seconds(1)] }
+Tests/CastLinkCoreTests/KeyframeChaserTests.swift: try await waitUntil("追的定时器挂上了") { clock.pendingDelays == [.seconds(1)] }
+Tests/CastLinkCoreTests/VirtualEasyConnCarFidelityTests.swift: && clock.pendingDelays.contains(VirtualEasyConnCar.measuredLocationQueryInterval)
+Tests/CastLinkCoreTests/VirtualEasyConnCarFidelityTests.swift: && clock.pendingDelays.contains(VirtualEasyConnCar.measuredLocationQueryInterval)
+Tests/CastLinkCoreTests/VirtualEasyConnCarFidelityTests.swift: clock.scheduledCount > before && clock.pendingDelays == [retry]
+Tests/FaultInjectionTests/CarPlayKeyframeChaseTests.swift: !clock.pendingDelays.contains { $0.nanos <= TimeSpan.seconds(5).nanos }

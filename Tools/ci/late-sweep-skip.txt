@@ -1,0 +1,33 @@
+# 「让一头晚点收到」（Tools/ci/late-sweep.py）扫的时候不跑的用例。
+# 一行一个「测试包.类」或「测试包.类/用例」，# 后面写原因；没写原因的脚本不认。
+#
+# 这里只放「这个办法查不了它」的。晚的是真实时间，不看用例的虚拟钟；内存连接上本来「发了就到」。
+# 一条用例开着开关红了，先看它是不是把「等到了甲」当成了「乙也到了」——是的话改用例（或者改代码），不往这里添。
+
+# 在安静点上一步一步拨虚拟钟的场景：数据还在路上（真实时间），钟已经拨过去了，开了必然败。
+FaultInjectionTests.CarOnAnotherScreenScenarioTests  # 安静点上拨虚拟钟
+FaultInjectionTests.ColdCarWhileThePhoneChangesNetworksScenarioTests  # 安静点上拨虚拟钟
+FaultInjectionTests.EasyConnLateCloseTests  # 安静点上拨虚拟钟
+FaultInjectionTests.HalfRevivedSessionTests  # 安静点上拨虚拟钟
+FaultInjectionTests.RandomUserActionsScenarioTests  # 安静点上拨虚拟钟
+FaultInjectionTests.StaleCarSessionTests  # 安静点上拨虚拟钟
+# 「车机拿走声音」那一类里只列这一条：只垫车载接收端收声音的那个口 `carplay-receiver:7300`、听的那头晚，单跑
+# 5 遍 5 遍红——接着放的那一包声音还在路上，用例已经在安静点上把钟拨过了 1.2 秒，那一包被当成「停了一秒多
+# 又响」；不垫 40 遍、全部端点一起垫 6 遍、垫拨号那头 6 遍都不红。同一类里另一条也拨钟的
+# （`testACallOrTheVoiceAssistant…`）两种垫法各 10 遍不红，不列，照常扫。
+FaultInjectionTests.CarTakesTheSoundScenarioTests/testWithAPhoneThatIgnoresTheTakeMusicThatRestartsStillBringsTheSoundBack  # 安静点上拨虚拟钟
+
+# 一小步一小步拨着虚拟钟重演实车时间线、按虚拟钟量用时的：拨钟的步子不等路上的数据，垫的那点真实时间在虚拟钟上
+# 成了好几倍，量出来的秒数跟着垫的毫秒数涨（全部端点、拨号那一侧：不垫 5.35 秒，垫 10 毫秒 6.65 秒，垫 30 毫秒
+# 12.1 秒），用时的上限必然过不了。逐个端点垫的那几遍它是过的。
+CarPlaySameDeviceTests.HotspotDropReplayTests  # 按真时间的步子拨虚拟钟
+
+# 脚本车机每个邀请各起一条会话（真车一次只做一条，见 ScriptedEasyConnCar 开头）：邀请晚到时，两个旧邀请各连来
+# 一条业务口，被手机凑成一对，握手等到时限。真车上没有这个场面。
+FaultInjectionTests.RapidStartStopTests/testHammeringStartAndStopOnTheSameCar  # 脚本车机造出来的场面
+FaultInjectionTests.RapidStartStopTests/testCastingAgainAndAgainWithoutStoppingFirst  # 脚本车机造出来的场面
+FaultInjectionTests.RapidStartStopTests/testStartAndStopTappedFromManyPlacesAtOnce  # 脚本车机造出来的场面
+
+# 关掉自己这头、再把「已经到的」读出来核：借的就是内存连接「发了就到」，两头都是仿真件，不涉及产品。
+CastLinkCoreTests.VirtualEasyConnCarFidelityTests/testScriptedTouchesPutExactlyTheRealPacketsOnTheWire  # 关了自己这头再读
+CastLinkCoreTests.VirtualEasyConnCarFidelityTests/testWithoutAScriptTheDefaultRepliesAreSent  # 关了自己这头再读
