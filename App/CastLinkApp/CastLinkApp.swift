@@ -261,12 +261,27 @@ final class Startup: ObservableObject {
         environment.castEnded = { askCar.castEnded() }
         // 「经蓝牙要到热点的那一次，在那个网络上找到了这台车机」也走这个口子：蓝牙那一头拿它记一笔核对。
         environment.bluetoothCarLocated = { askCar.carLocated($0) }
+        // 开投 / 收场时另把自己报成（撤掉）「正在播放」：车机的蓝牙媒体键派给的是系统认定的正在播放的 App，
+        // 不报的话一条也派不到这里（见 `LiveMediaKeys.castDidStart`）。`CastEnvironment` 是值类型、控制器
+        // 拿的是这一刻的副本，所以要赶在造控制器之前把这两个口子包好；媒体键那一头还没造出来，先用盒子装着。
+        let mediaKeysBox = MediaKeysBox()
+        let castBeganBefore = environment.castBegan
+        environment.castBegan = {
+            castBeganBefore?()
+            Task { @MainActor in mediaKeysBox.keys?.castDidStart() }
+        }
+        let castEndedBefore = environment.castEnded
+        environment.castEnded = {
+            castEndedBefore?()
+            Task { @MainActor in mediaKeysBox.keys?.castDidEnd() }
+        }
         let controller = CastController(environment)
         // 系统媒体键接管：声音随投屏走（不经车机蓝牙音乐）时，方向盘的切歌键到的是手机、不是车机那条连接，
         // 只有接了才送得进车载界面（见 `LiveMediaKeys`）。
         let mediaKeys = LiveMediaKeys(
             send: { await controller.sendMediaKey($0) }, notes: diagnostics?.notes)
         mediaKeys.start()
+        mediaKeysBox.keys = mediaKeys
         self.mediaKeys = mediaKeys
         var certificateImporter: (any AccessoryIdentityImporting)?
         // [裁:CarPlay同机 开始]

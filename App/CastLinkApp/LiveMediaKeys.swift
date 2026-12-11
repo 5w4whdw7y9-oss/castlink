@@ -52,6 +52,34 @@ final class LiveMediaKeys {
         #endif
     }
 
+    /// 开投了：把自己报成「正在播放」的那一个。
+    ///
+    /// 光接 `MPRemoteCommandCenter` 不够：系统把车机的 AVRCP（方向盘蓝牙键）派给「正在播放」的 App，
+    /// 谁都没报 nowPlaying 的时候，这些键就派给车机的本地播放器、或者没人，本 App 一条也收不到
+    /// （真机上 `app.mediaKeys` 记了 installed、`app.mediaKey` 一条没有，就是这个原因）。
+    /// 报上之后这一路才通：车上按下一首 → 系统 → 本 App → 送进车载界面。
+    func castDidStart() {
+        #if canImport(MediaPlayer)
+        var info: [String: Any] = [:]
+        info[MPMediaItemPropertyTitle] = "CarPlay 投屏"
+        info[MPMediaItemPropertyArtist] = "CastLink"
+        info[MPNowPlayingInfoPropertyIsLiveStream] = true
+        info[MPNowPlayingInfoPropertyPlaybackRate] = 1.0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = .playing
+        notes?.note("app.mediaKeys", ["state": "nowPlaying"])
+        #endif
+    }
+
+    /// 投屏收场：把这一个「正在播放」撤掉，媒体键交还系统（不然它一直派给一个没在放的 App）。
+    func castDidEnd() {
+        #if canImport(MediaPlayer)
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
+        notes?.note("app.mediaKeys", ["state": "released"])
+        #endif
+    }
+
     #if canImport(MediaPlayer)
     /// 接一个命令：收到就送一次，当场给系统一个答复（送是异步的，答复只能先给「收到了」）。
     ///
@@ -70,4 +98,11 @@ final class LiveMediaKeys {
         }
     }
     #endif
+}
+/// 装 `LiveMediaKeys` 的盒子。
+///
+/// `CastEnvironment` 是值类型，控制器拿的是造它那一刻的副本，所以「开投了 / 收场了」这两个口子必须在造控制器
+/// 之前包好；而媒体键那一头要拿控制器才造得出来。先装一个空盒子进去，造好再放进去。
+final class MediaKeysBox: @unchecked Sendable {
+    var keys: LiveMediaKeys?
 }

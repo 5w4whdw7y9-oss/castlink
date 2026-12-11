@@ -69,3 +69,33 @@
 - 车载界面里的「正在播放」信息还没有从 CarPlay 这一侧读出来（`CarPlayLoopbackSource.updateNowPlaying`
   只在仿真与用例里被驱动）。
 - 车机自己那一条「媒体栏上一首/下一首」按的是它自己的播放器；要它去操作投屏里的播放器，得先把上面两样接上。
+## 实车结果（2026-12-11，iPhone 15 Pro Max / iOS 16.6，亿连后装车机）
+
+一份 1025 条记录的导出（`castlink-diagnostics-20261211-075230.json`，8 段会话、3 段真投过）里：
+
+| 期望的痕迹 | 实际 |
+| --- | --- |
+| `easyconn.button.event`（车机报来的方向盘键） | **0 笔**，连 `easyconn.button.totals` 都没有 |
+| 控制通道 `0x20` 里的按键（`easyconn.touch.totals keys=`） | `0`（只有 6 次按下、6 次抬起的手指点屏） |
+| `app.mediaKey`（系统派过来的媒体键） | **0 笔**；`app.mediaKeys state=installed` 只有接上的那 3 笔 |
+| 同一时段的 `easyconn.audio.focus` | `4147` / `4144` / **`4145`（车机永久拿走声音焦点：切到收音机或本地音乐）** |
+
+读法：**按键一条都没到手机**。三条链路（业务口 `0x10350`、控制口 `0x20` 的键、系统 AVRCP）都是零，
+而车机在同一时段报过「切到本地音源」——方向盘键是车机自己吃掉的，投屏这一侧没有可拦的地方。
+
+两个改动是针对这份结果的：
+
+1. **把自己报成「正在播放」**（`LiveMediaKeys.castDidStart` / `castDidEnd`，挂在 `CastEnvironment` 的
+   `castBegan` / `castEnded` 上）。只接 `MPRemoteCommandCenter` 是不够的：系统把车机的 AVRCP 键派给
+   「正在播放」的 App，谁都没报 nowPlaying 的时候这些键等于派给没人——上面 `app.mediaKey` 零笔就是这个。
+   现在开投时写一份 nowPlaying（活流、速率 1），收场时撤掉。
+2. **`easyconn.c2p.packet`：车机发来的每一个业务包都记一笔**（通道、命令号、体长，心跳不记，一条会话封顶
+   600 笔），`0x10600` 另记前 24 字节的内容（`easyconn.packet.hex`，封顶 4 笔）。
+   `easyconn.command.unhandled` 是一条命令一条会话只记头一次，按键那一下来的是不是熟号看不出来；这一项能直接
+   回答「按下去的那一秒，车机到底有没有东西过来」。若按下去前后一条新包都没有，就是车机没发，手机侧到此为止。
+
+判断下一步：装了这一版再按一次方向盘，导出记录看
+
+- 出现 `easyconn.c2p.packet command=0x10350` 或 `easyconn.button.event`：车机其实在发，回到上面那几条对照表继续。
+- 按下去前后一条新包都没有、`app.mediaKey` 也是零：车机没把键发出来。只能去车机的「方向盘学习 / 按键映射」
+  里把多媒体键绑到互联源，或者接受「方向盘键归车机、投屏里用屏幕切歌」。

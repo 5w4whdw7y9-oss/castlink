@@ -2141,10 +2141,44 @@ public final class EasyConnReverseSession: SinkSession, @unchecked Sendable {
         return outcome
     }
 
+    /// 收到的每一个业务包记一笔（`easyconn.c2p.packet`：通道、命令号、体长），心跳不记。
+    ///
+    /// 为的是回答一句话：**按方向盘的那一下，车机到底有没有发东西过来**。`easyconn.command.unhandled` 是
+    /// 一条命令一条会话只记头一次，按键那一下来的是不是个熟号，从那份记录里看不出来；封顶防着车机不停换号发。
+    ///
+    /// `0x10600`（车机自定义数据）另把前 24 字节的内容记几回（`easyconn.packet.hex`）：方向盘键被包在这一层里
+    /// 是已知的一种报法，头一次在实车上看到它长什么样，只能把内容记下来看。
+    private func noteInboundPacket(_ packet: EasyConnFraming.Packet, on channel: String) {
+        // 心跳两条不算：每两秒一次，记满一屏就看不见别的了。
+        guard packet.command != 0x7000_0000, packet.command != 0x7000_0001 else { return }
+        let isEnvelope = channel == "c2p" && packet.command == EasyConnExtended.command
+        let verdict = lifecycle.withLock { () -> (room: Bool, head: Bool) in
+            guard inboundPacketsNoted < Self.inboundNoteLimit else { return (false, false) }
+            inboundPacketsNoted += 1
+            guard isEnvelope, envelopeHeadsNoted < Self.envelopeHeadNoteLimit, packet.body.count >= 2
+            else { return (true, false) }
+            envelopeHeadsNoted += 1
+            return (true, true)
+        }
+        guard verdict.room else { return }
+        let name = "0x" + String(packet.command, radix: 16)
+        notes?.note(
+            "easyconn.c2p.packet",
+            ["channel": channel, "command": name, "bytes": "\(packet.body.count)"])
+        guard verdict.head else { return }
+        let head = [UInt8](packet.body.prefix(24)).map { String(format: "%02x", $0) }.joined()
+        notes?.note(
+            "easyconn.packet.hex",
+            ["channel": channel, "command": name, "bytes": "\(packet.body.count)", "hex": head])
+    }
+
     /// 触控这一路的总账，由 `touchDelivery` 护着（见 `TouchTally`）。
     private var touchTally = TouchTally()
     /// 实体按键的总账，由 `lifecycle` 护着。
     private var buttonTally = ButtonTally()
+    /// 这条会话里已经记了多少笔 `easyconn.c2p.packet`、以及 `0x10600` 的内容头记了几回。由 `lifecycle` 护着。
+    private var inboundPacketsNoted = 0
+    private var envelopeHeadsNoted = 0
 
     /// 控制口上来了一个 `0x20` 的包：数进总账；头一个包当场记一笔 `easyconn.touch.first`（包多长、哪一种、
     /// 送上去没有）——实车上头一次点屏幕，会话没正常收场也看得到这一笔。
@@ -3991,6 +4025,12 @@ public final class EasyConnReverseSession: SinkSession, @unchecked Sendable {
     /// 一条会话里「没有专门处理的命令」最多记这么多笔（各通道合计）：防着哪台车机不停地换着号发。
     private static let unhandledNoteLimit = 32
 
+    /// 一条会话里最多记这么多笔收到的业务包（`easyconn.c2p.packet`）：够看清按方向盘那几下有没有东西来。
+    private static let inboundNoteLimit = 600
+
+    /// `0x10600` 的内容头最多记几回（`easyconn.packet.hex`）。
+    private static let envelopeHeadNoteLimit = 4
+
     /// 收到一个没有专门处理的命令：这条会话里每条通道、每个命令号只记一次——记号和体长，不记内容。
     /// 换了一版的车机多发了什么、我们没接什么，诊断文件里看得出来。
     ///
@@ -4957,6 +4997,7 @@ public final class EasyConnReverseSession: SinkSession, @unchecked Sendable {
                     && heartbeatAnswered(sequence: packet.extra)
                 noteInbound(.p2c, periodic: answered)
             }
+            noteInboundPacket(packet, on: carAsks ? "c2p" : "p2c")
             switch packet.command {
             case 0x10000:
                 try? await biz.send(EasyConnFraming.business(0x10001, extra: packet.extra))
