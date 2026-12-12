@@ -45,8 +45,9 @@ struct CastLinkApp: App {
         }
     }
 
-    /// 模型建好之后补办冷启动那一下。
+    /// 模型建好之后：把「快捷指令」里那两个系统动作等着的挂上，再补办冷启动那一下链接。
     private func takePendingURL(_ model: CastViewModel) {
+        CastIntentBridge.shared.attach(model)
         guard let url = pendingURL else { return }
         pendingURL = nil
         _ = model.handleShortcutURL(url)

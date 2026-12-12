@@ -16,7 +16,7 @@ public enum CastShortcutLink {
     public static var stopURL: URL { URL(string: stop)! }
 
     /// 链接要办的那件事。
-    public enum Command: Sendable {
+    public enum Command: Sendable, Equatable {
         /// 向上次用的那一台车机开始投屏。
         case start
         /// 停掉正在进行的投屏。

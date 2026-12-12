@@ -8,7 +8,7 @@ DEVELOPMENT_TEAM =
 
 // 主屏幕上那个名字。和包名一起改：并排装着两个一样的图标时，靠这个名字分得出点的是哪一个。
 // 想改回原样，把它写成 CastLink。
-CASTLINK_DISPLAY_NAME = CastLink 媒体键
+CASTLINK_DISPLAY_NAME = CastLink 投屏
 
 // 这一次构建的提交号和编译时间：构建脚本在 xcodebuild 命令行上给（Tools/xcode/build-stamp.sh），进 Info.plist，
 // 设置页「版本」和诊断记录开头显示的就是它们。直接在 Xcode 里点运行时没人给，留空，App 退回显示版本号。

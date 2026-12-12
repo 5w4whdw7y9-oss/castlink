@@ -926,14 +926,20 @@ public final class CastViewModel: ObservableObject {
     @discardableResult
     public func handleShortcutURL(_ url: URL) -> Bool {
         guard let command = CastShortcutLink.command(for: url) else { return false }
+        perform(command)
+        return true
+    }
+
+    /// 链接和「快捷指令」里那两个系统动作（App Intents，`StartCastingIntent` / `StopCastingIntent`）最后都落到这里：
+    /// 一处写清楚「开始」「停止」各是什么，免得两条入口各办各的。
+    public func perform(_ command: CastShortcutLink.Command) {
         switch command {
         case .start:
-            guard snapshot.session == nil, let last = snapshot.lastReceiver else { return true }
+            guard snapshot.session == nil, let last = snapshot.lastReceiver else { return }
             cast(toCar: ReceiverInterfaceSize.key(sinkID: last.sinkID, identity: last.identity))
         case .stop:
             stopCasting()
         }
-        return true
     }
 
     /// 首页那张卡里的预览该不该理会这一下点按。竖放时点「开始投屏」那一下卡展开，按钮原来的位置换成了预览的占位
