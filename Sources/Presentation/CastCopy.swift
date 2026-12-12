@@ -758,6 +758,20 @@ public struct CastCopy: Sendable, Equatable {
         pick("未能删除此车机，请重试。", "Couldn’t delete this car. Try again.")
     }
     public var diagnostics: String { pick("诊断信息", "Diagnostics") }
+    /// 设置 ›「快捷指令」：两条 `castlink://` 链接，放进「快捷指令」App 的「打开 URL」或者自动化里用。
+    public var shortcuts: String { pick("快捷指令", "Shortcuts") }
+    /// 那两行左边叫的：和首页上那个按钮同名，不另造词。
+    public var shortcutStart: String { pick("开始投屏", "Start Casting") }
+    public var shortcutStop: String { pick("停止投屏", "Stop Casting") }
+    /// 长按链接（或长按那一行）之后能点的那个动作。
+    public var shortcutCopy: String { pick("复制链接", "Copy Link") }
+    /// 「快捷指令」这一组的脚注：怎么用、点了会发生什么、怎么拷。
+    public var shortcutsFooter: String {
+        pick(
+            "在“快捷指令”App 中用“打开 URL”运行链接，也可放进自动化。链接会打开 CastLink，并向上次使用的车机开始或停止投屏。长按链接可复制。",
+            "Run these links with “Open URLs” in the Shortcuts app, or use them in automations. They open CastLink and start or stop casting with the last used car. Touch and hold a link to copy it."
+        )
+    }
     /// 设置 › 诊断信息：把存着的全部记录合成一个文件导出。原来叫「导出诊断信息」；有了只导出一遍的那个按钮
     /// （`exportThisCast`）之后写明是「全部」。
     public var exportAllDiagnostics: String { pick("导出全部诊断信息", "Export All Diagnostics") }

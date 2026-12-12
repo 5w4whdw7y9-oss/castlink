@@ -917,6 +917,25 @@ public final class CastViewModel: ObservableObject {
         actions.send { await controller.stopCasting() }
     }
 
+    /// 系统把这个 App 用某条链接拎起来（`castlink://start` / `castlink://stop`，见 `CastShortcutLink`）：
+    /// 认得的办掉、返回 true，别的一律不动、返回 false。
+    ///
+    /// 开始投的那条走的是首页点那一台车机同一条路（`cast(toCar:)`：记着热点就带着去连、没记着经蓝牙向车机要），
+    /// 所以它和点一下的区别只在「省了找那一行」。已经在投、或者一台都没记过时什么都不做——链接是给自动化用的，
+    /// 不替用户猜该投给谁。
+    @discardableResult
+    public func handleShortcutURL(_ url: URL) -> Bool {
+        guard let command = CastShortcutLink.command(for: url) else { return false }
+        switch command {
+        case .start:
+            guard snapshot.session == nil, let last = snapshot.lastReceiver else { return true }
+            cast(toCar: ReceiverInterfaceSize.key(sinkID: last.sinkID, identity: last.identity))
+        case .stop:
+            stopCasting()
+        }
+        return true
+    }
+
     /// 首页那张卡里的预览该不该理会这一下点按。竖放时点「开始投屏」那一下卡展开，按钮原来的位置换成了预览的占位
     /// （「停止投屏」在卡底的排法）：连点的第二下落在占位上，会把预览点播起来——多花电，手机还要重发一幅完整画面，
     /// 预览因此默认不播。和紧跟着点到的「停止投屏」同一条规矩（`CastPresentation.ignoresStop`）。

@@ -37,6 +37,7 @@ struct SettingsView: View {
             videoSection
             previewSection
             audioSection
+            shortcutsSection
             trailingSections(diagnosticsFirst: diagnosticsFirst, certificateFirst: certificateFirst)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -153,6 +154,24 @@ struct SettingsView: View {
         Binding(
             get: { row.isOn },
             set: { model.setSendsAudio($0) })
+    }
+
+    /// 「快捷指令」：两条 `castlink://` 链接摆在那儿，长按能拷（脚注说明放进「快捷指令」App 怎么用）。
+    /// 链接怎么认、认了之后办什么在 `CastShortcutLink` 与 `CastViewModel.handleShortcutURL`。
+    private var shortcutsSection: some View {
+        let copy = model.copy
+        return Section {
+            ShortcutLinkRow(
+                title: copy.shortcutStart, link: CastShortcutLink.start,
+                symbol: "play.circle.fill", tint: .green, copyTitle: copy.shortcutCopy)
+            ShortcutLinkRow(
+                title: copy.shortcutStop, link: CastShortcutLink.stop,
+                symbol: "stop.circle.fill", tint: .red, copyTitle: copy.shortcutCopy)
+        } header: {
+            Text(copy.shortcuts)
+        } footer: {
+            Text(copy.shortcutsFooter)
+        }
     }
 
     /// 「投屏协议」：EasyConn / CL / 浏览器下拉选一个，首页只搜这一种。投着的时候是灰的。
@@ -415,6 +434,41 @@ struct ExperimentChoicePage: View {
         // 推进来的页面用小标题，和别的二级页一样。漏了这一句时这一页跟着设置页用大标题：模拟器截图上（一起来就
         // 停在这一页、又刚从横屏转回来）大标题没收好，压在头一档那一行上，字看不见
         .inlineNavigationTitle()
+    }
+}
+
+/// 设置 ›「快捷指令」里的一行：左边图标加名字，右边等宽字体写着链接本身（`castlink://start`）。
+/// 链接可选中；长按弹「拷贝链接」——「快捷指令」App 的「打开 URL」里要粘的就是它。
+@MainActor
+struct ShortcutLinkRow: View {
+    let title: String
+    let link: String
+    let symbol: String
+    let tint: Color
+    let copyTitle: String
+
+    var body: some View {
+        LabeledContent {
+            Text(link)
+                .font(.callout.monospaced())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .textSelection(.enabled)
+        } label: {
+            Label {
+                Text(title)
+            } icon: {
+                SymbolTile(symbol: symbol, tint: tint)
+            }
+        }
+        .contextMenu {
+            Button {
+                Pasteboard.copy(link)
+            } label: {
+                Label(copyTitle, systemImage: "doc.on.doc")
+            }
+        }
     }
 }
 #endif

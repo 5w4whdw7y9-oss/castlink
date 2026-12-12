@@ -61,7 +61,7 @@ final class LiveMediaKeys {
     func castDidStart() {
         #if canImport(MediaPlayer)
         var info: [String: Any] = [:]
-        info[MPMediaItemPropertyTitle] = "CarPlay 投屏"
+        info[MPMediaItemPropertyTitle] = "车载投屏"
         info[MPMediaItemPropertyArtist] = "CastLink"
         info[MPNowPlayingInfoPropertyIsLiveStream] = true
         info[MPNowPlayingInfoPropertyPlaybackRate] = 1.0

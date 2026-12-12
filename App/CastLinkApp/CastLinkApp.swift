@@ -22,15 +22,34 @@ import CastLinkAppDemo
 @main
 struct CastLinkApp: App {
     @StateObject private var startup = Startup()
+    /// 冷启动时系统先把链接送来、界面和模型还没建好：先记着，模型好了再办（`castlink://start` / `stop`）。
+    @State private var pendingURL: URL?
 
     var body: some Scene {
         WindowGroup {
-            if let model = startup.model {
-                root(model)
-            } else {
-                ProgressView().task { await startup.run() }
-            }
+            content
+                // 「快捷指令」/自动化的 `castlink://start`、`castlink://stop`：认得的当场办掉
+                // （`CastViewModel.handleShortcutURL`），认不得的不吭声。
+                .onOpenURL { url in
+                    if let model = startup.model, model.handleShortcutURL(url) { return }
+                    pendingURL = url
+                }
         }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let model = startup.model {
+            root(model).onAppear { takePendingURL(model) }
+        } else {
+            ProgressView().task { await startup.run() }
+        }
+    }
+
+    /// 模型建好之后补办冷启动那一下。
+    private func takePendingURL(_ model: CastViewModel) {
+        guard let url = pendingURL else { return }
+        pendingURL = nil
+        _ = model.handleShortcutURL(url)
     }
 
     @ViewBuilder private func root(_ model: CastViewModel) -> some View {
