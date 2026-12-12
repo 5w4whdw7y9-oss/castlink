@@ -21,7 +21,8 @@ import CastLinkAppDemo
 /// 模拟器上不用真车就能把发现 → 投屏 → 发送情况走一遍。
 @main
 struct CastLinkApp: App {
-    @StateObject private var startup = Startup()
+    // 和「快捷指令」的后台动作共用同一个：动作可能在界面建起来之前就要模型（`CastIntentBridge`）
+    @StateObject private var startup = Startup.shared
     /// 冷启动时系统先把链接送来、界面和模型还没建好：先记着，模型好了再办（`castlink://start` / `stop`）。
     @State private var pendingURL: URL?
 
@@ -65,6 +66,10 @@ struct CastLinkApp: App {
 /// 启动只做一次：建控制器、取它此刻的快照、建 ViewModel。
 @MainActor
 final class Startup: ObservableObject {
+    /// 整个进程只有这一份：界面的 `.task` 建它，被后台动作唤起时没有界面，也由那一侧来建
+    /// （`CastIntentBridge.submit` 叫 `run()`），两处各建一份会有两个控制器抢同一张网。
+    static let shared = Startup()
+
     /// 现场诊断记录写在 App 自己的 Application Support/Diagnostics/app.jsonl：快照的变化，加插件与编排器
     /// 「记一笔」的那些（`notes` 交给运行环境）。整条投屏都在 App 进程里，只有这一份记录。
     private static func liveDiagnostics(_ copy: CastCopy) -> (
